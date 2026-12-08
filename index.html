@@ -1,0 +1,2377 @@
+
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlayForge — Indie App Store, Creator Studio & Vault System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: { sans: ['Inter', 'sans-serif'] },
+                    colors: {
+                        darkbg: '#0b0f19',
+                        darkcard: '#131926',
+                        darkborder: '#1f293d',
+                        brand: { 500: '#6366f1', 600: '#4f46e5', 700: '#4338ca' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: #0b0f19; }
+        ::-webkit-scrollbar-thumb { background: #263147; border-radius: 9999px; }
+        .glass-panel {
+            background: rgba(19, 25, 38, 0.92);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+        .poki-card {
+            background: linear-gradient(180deg, rgba(24, 33, 52, 0.95) 0%, rgba(14, 20, 33, 0.98) 100%);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+            transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), border-color 0.2s ease, box-shadow 0.2s ease;
+        }
+        .poki-card:hover {
+            transform: translateY(-4px) scale(1.015);
+            border-color: rgba(99, 102, 241, 0.65);
+            box-shadow: 0 14px 30px -10px rgba(79, 70, 229, 0.35);
+        }
+        @keyframes slideIn {
+            from { transform: translateY(10px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+        .animate-fade-in { animation: slideIn 0.2s ease-out forwards; }
+    </style>
+</head>
+<body class="bg-darkbg text-slate-100 font-sans antialiased selection:bg-brand-500 selection:text-white min-h-screen flex flex-col overflow-x-hidden">
+
+    <div id="toast-container" class="fixed bottom-4 right-4 left-4 sm:left-auto z-[120] flex flex-col gap-2 sm:max-w-sm pointer-events-none"></div>
+
+    <!-- 1. AUTH GATE -->
+    <div id="auth-screen" class="min-h-screen flex items-center justify-center p-4 bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-indigo-950/40 via-darkbg to-darkbg">
+        <div class="w-full max-w-md glass-panel rounded-3xl p-6 sm:p-8 shadow-2xl border border-slate-800/80 animate-fade-in">
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-gradient-to-tr from-brand-600 to-emerald-500 text-white text-2xl font-bold shadow-lg shadow-brand-500/30 mb-3">
+                    <i class="fa-solid fa-gamepad"></i>
+                </div>
+                <h1 class="text-2xl font-extrabold tracking-tight text-white">PlayForge Store</h1>
+                <p class="text-slate-400 text-sm mt-1">Indie App Store, Creator Vaults & 60/40 Split</p>
+                <div class="mt-3 inline-flex items-center gap-1.5 text-xs bg-amber-500/10 text-amber-300 border border-amber-500/20 px-3 py-1 rounded-full">
+                    <i class="fa-solid fa-lock"></i> Verified Ecosystem — Login Required
+                </div>
+            </div>
+
+            <div class="grid grid-cols-2 bg-darkbg p-1 rounded-xl mb-6 border border-slate-800">
+                <button id="tab-login" type="button" onclick="switchAuthTab('login')" class="py-2 text-sm font-semibold rounded-lg bg-brand-600 text-white transition cursor-pointer">Sign In</button>
+                <button id="tab-signup" type="button" onclick="switchAuthTab('signup')" class="py-2 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition cursor-pointer">Create Account</button>
+            </div>
+
+            <form id="form-login" onsubmit="handleLogin(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Email or @username</label>
+                    <input type="text" id="login-identifier" required value="developer_mohit"
+                        class="w-full bg-darkbg border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Password</label>
+                    <input type="password" id="login-password" required value="12345678"
+                        class="w-full bg-darkbg border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-brand-500">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-500 hover:opacity-95 text-white font-semibold text-sm shadow-lg transition cursor-pointer">
+                    Enter Storefront <i class="fa-solid fa-arrow-right ml-1.5"></i>
+                </button>
+            </form>
+
+            <form id="form-signup" onsubmit="handleSignup(event)" class="space-y-4 hidden">
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Full Name</label>
+                    <input type="text" id="signup-name" required placeholder="Mohit Singh"
+                        class="w-full bg-darkbg border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Unique @username</label>
+                    <input type="text" id="signup-username" required placeholder="developer_mohit"
+                        class="w-full bg-darkbg border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Email Address</label>
+                    <input type="email" id="signup-email" required placeholder="mohit@example.com"
+                        class="w-full bg-darkbg border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-brand-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-400 mb-1">Password</label>
+                    <input type="password" id="signup-password" required placeholder="Create password"
+                        class="w-full bg-darkbg border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-brand-500">
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:opacity-95 text-white font-semibold text-sm shadow-lg transition cursor-pointer">
+                    Create Account & Enter <i class="fa-solid fa-user-plus ml-1.5"></i>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-slate-800/80 text-center">
+                <p class="text-xs text-slate-400 mb-3">Quick Testing Shortcuts:</p>
+                <div class="grid grid-cols-2 gap-2">
+                    <button type="button" onclick="quickDemoLogin('user')" class="py-2.5 px-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-700 transition cursor-pointer">
+                        <i class="fa-solid fa-user text-sky-400 mr-1"></i> New User Demo
+                    </button>
+                    <button type="button" onclick="quickDemoLogin('creator')" class="py-2.5 px-3 rounded-xl bg-slate-800/80 hover:bg-slate-800 text-xs font-medium text-slate-200 border border-slate-700 transition cursor-pointer">
+                        <i class="fa-solid fa-code text-emerald-400 mr-1"></i> Pro Creator Demo
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 2. MAIN APP SHELL -->
+    <div id="main-app" class="hidden flex-1 flex flex-col min-h-screen w-full">
+        <header class="sticky top-0 z-40 glass-panel border-b border-slate-800/80 px-3 sm:px-6 lg:px-8 py-3">
+            <div class="max-w-7xl mx-auto flex flex-col gap-3">
+                <div class="flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 cursor-pointer" onclick="navigateTo('store')">
+                        <div class="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-tr from-brand-600 to-emerald-500 flex items-center justify-center text-white font-bold text-base sm:text-lg shadow-md">
+                            <i class="fa-solid fa-gamepad"></i>
+                        </div>
+                        <div>
+                            <span class="font-extrabold text-base sm:text-lg tracking-tight text-white block leading-none">PlayForge</span>
+                            <span class="text-[11px] text-emerald-400 font-medium">100% Site Ads → Owner • 60/40 In-Game</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <div onclick="navigateTo('profile')" class="cursor-pointer flex items-center gap-2 bg-darkcard hover:bg-slate-800/90 border border-slate-800 px-2.5 py-1.5 rounded-2xl transition">
+                            <div id="header-avatar" class="w-7 h-7 sm:w-8 sm:h-8 rounded-full bg-brand-600/30 border border-brand-500/40 flex items-center justify-center text-brand-400 font-bold text-xs">M</div>
+                            <div class="text-left">
+                                <div id="header-username" class="text-[11px] sm:text-xs font-bold text-white leading-tight">@developer_mohit</div>
+                                <div class="text-[10px] sm:text-[11px] text-emerald-400 font-semibold">Vault: ₹<span id="header-wallet">0</span></div>
+                            </div>
+                        </div>
+                        <button type="button" onclick="resetAllData()" title="Reset Demo Data" class="p-2.5 rounded-xl bg-slate-800/70 hover:bg-amber-500/20 hover:text-amber-300 text-slate-400 border border-slate-800 transition cursor-pointer">
+                            <i class="fa-solid fa-rotate-left text-sm"></i>
+                        </button>
+                        <button type="button" onclick="logout()" title="Logout" class="p-2.5 rounded-xl bg-slate-800/70 hover:bg-rose-500/20 hover:text-rose-400 text-slate-400 border border-slate-800 transition cursor-pointer">
+                            <i class="fa-solid fa-right-from-bracket text-sm"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <nav class="flex items-center gap-1.5 bg-darkbg/90 p-1 rounded-2xl border border-slate-800 overflow-x-auto w-full">
+                    <button type="button" onclick="navigateTo('store')" id="nav-store" class="nav-btn px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-brand-600 text-white transition whitespace-nowrap cursor-pointer">
+                        <i class="fa-solid fa-store mr-1.5"></i>App Store
+                    </button>
+                    <button type="button" onclick="handleCreatorStudioClick()" id="nav-studio" class="nav-btn px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition whitespace-nowrap cursor-pointer">
+                        <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i><span id="studio-btn-label">Creator Studio</span>
+                    </button>
+                    <button type="button" onclick="navigateTo('promote')" id="nav-promote" class="nav-btn px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition whitespace-nowrap cursor-pointer">
+                        <i class="fa-solid fa-bullhorn mr-1.5"></i>Promote / Ads
+                    </button>
+                    <button type="button" onclick="navigateTo('messages')" id="nav-messages" class="nav-btn px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition whitespace-nowrap relative cursor-pointer">
+                        <i class="fa-solid fa-paper-plane mr-1.5"></i>Sponsor DM
+                        <span id="unread-badge" class="ml-1 px-1.5 py-0.5 text-[10px] bg-rose-500 text-white rounded-full">2</span>
+                    </button>
+                    <button type="button" onclick="navigateTo('redeem')" id="nav-redeem" class="nav-btn px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition whitespace-nowrap cursor-pointer">
+                        <i class="fa-solid fa-ticket mr-1.5 text-amber-400"></i>Redeem & Vaults
+                    </button>
+                </nav>
+            </div>
+        </header>
+
+        <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 lg:px-8 py-5 sm:py-6">
+
+            <!-- VIEW A: STORE -->
+            <section id="view-store" class="space-y-6 animate-fade-in">
+                <div class="relative overflow-hidden rounded-3xl bg-gradient-to-r from-indigo-900 via-purple-900 to-slate-900 border border-indigo-500/30 p-5 sm:p-8 shadow-xl">
+                    <div class="inline-flex items-center gap-1.5 bg-black/40 backdrop-blur-md text-[10px] uppercase tracking-wider font-bold text-amber-300 px-2.5 py-1 rounded-full border border-amber-400/30 mb-3">
+                        <i class="fa-solid fa-rectangle-ad"></i> Website Top Banner (100% Revenue → Owner Vault)
+                    </div>
+                    <div class="flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
+                        <div class="space-y-2 max-w-2xl">
+                            <span id="banner-tag" class="inline-block text-xs font-semibold text-indigo-300 bg-indigo-500/20 px-3 py-1 rounded-full">Featured Campaign</span>
+                            <h2 id="banner-title" class="text-xl sm:text-3xl font-extrabold text-white">Instant Fullscreen Games & Indie Apps!</h2>
+                            <p id="banner-desc" class="text-xs sm:text-sm text-indigo-100/80">Search any game, tap Play for true fullscreen gameplay, or apply for website banner promotion.</p>
+                        </div>
+                        <button type="button" id="banner-cta-btn" onclick="navigateTo('promote')" class="px-5 py-3 rounded-xl bg-white text-slate-900 font-bold text-xs sm:text-sm hover:bg-indigo-50 transition shadow-lg shrink-0 cursor-pointer">
+                            Apply For Website Ad <i class="fa-solid fa-rocket ml-1.5 text-brand-600"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <div class="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3">
+                    <div class="flex items-center gap-2 overflow-x-auto pb-1">
+                        <button type="button" onclick="filterCategory('All', this)" class="cat-pill px-4 py-2 rounded-xl text-xs font-semibold bg-brand-600 text-white transition whitespace-nowrap cursor-pointer">All Games & Apps</button>
+                        <button type="button" onclick="filterCategory('Games', this)" class="cat-pill px-4 py-2 rounded-xl text-xs font-semibold bg-darkcard text-slate-400 hover:text-white border border-slate-800 transition whitespace-nowrap cursor-pointer">🎮 Games</button>
+                        <button type="button" onclick="filterCategory('Action', this)" class="cat-pill px-4 py-2 rounded-xl text-xs font-semibold bg-darkcard text-slate-400 hover:text-white border border-slate-800 transition whitespace-nowrap cursor-pointer">⚔️ Action</button>
+                        <button type="button" onclick="filterCategory('Arcade', this)" class="cat-pill px-4 py-2 rounded-xl text-xs font-semibold bg-darkcard text-slate-400 hover:text-white border border-slate-800 transition whitespace-nowrap cursor-pointer">🕹️ Arcade</button>
+                        <button type="button" onclick="filterCategory('Apps', this)" class="cat-pill px-4 py-2 rounded-xl text-xs font-semibold bg-darkcard text-slate-400 hover:text-white border border-slate-800 transition whitespace-nowrap cursor-pointer">📱 Apps</button>
+                        <button type="button" onclick="filterCategory('Tools', this)" class="cat-pill px-4 py-2 rounded-xl text-xs font-semibold bg-darkcard text-slate-400 hover:text-white border border-slate-800 transition whitespace-nowrap cursor-pointer">🛠️ Tools</button>
+                    </div>
+                    <div class="relative w-full md:w-80">
+                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-3 text-slate-500 text-sm"></i>
+                        <input type="text" id="store-search" oninput="renderStoreApps()" placeholder="Search game to play (e.g. Run-fall)..."
+                            class="w-full bg-darkcard border border-slate-800 rounded-xl pl-10 pr-4 py-2 text-sm text-white focus:outline-none focus:border-brand-500">
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-4">
+                        <h3 class="text-base sm:text-lg font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-fire text-amber-500"></i> PlayForge Arcade & Store
+                        </h3>
+                        <span id="apps-count-label" class="text-xs text-slate-400">Showing 4 verified titles</span>
+                    </div>
+                    <div id="apps-grid" class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3.5 sm:gap-5"></div>
+                </div>
+            </section>
+
+            <!-- VIEW B: CREATOR ONBOARDING -->
+            <section id="view-creator-onboarding" class="hidden max-w-2xl mx-auto animate-fade-in">
+                <div class="glass-panel rounded-3xl p-5 sm:p-8 border border-slate-800 shadow-2xl">
+                    <div class="flex items-center gap-4 mb-6 pb-6 border-b border-slate-800">
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-emerald-500/15 border border-emerald-500/30 flex items-center justify-center text-emerald-400 text-xl sm:text-2xl shrink-0">
+                            <i class="fa-solid fa-laptop-code"></i>
+                        </div>
+                        <div>
+                            <span class="text-xs font-bold uppercase tracking-wider text-emerald-400">Step 1: Creator Verification</span>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-white">Setup Your Creator Profile & Vault</h2>
+                            <p class="text-xs text-slate-400 mt-0.5">Apne games aur apps upload karne se pehle studio aur vault withdrawal preference set karein.</p>
+                        </div>
+                    </div>
+
+                    <form onsubmit="completeCreatorOnboarding(event)" class="space-y-5">
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Developer / Studio Name *</label>
+                            <input type="text" id="creator-studio-name" required placeholder="e.g., Siloriya Game Studios"
+                                class="w-full bg-darkbg border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">About You & Your Work *</label>
+                            <textarea id="creator-bio" rows="3" required placeholder="Apne baare mein aur aap kis tarah ke apps/games banate hain uski detail likhein..."
+                                class="w-full bg-darkbg border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500"></textarea>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1.5">Primary Specialty</label>
+                            <select id="creator-specialty" class="w-full bg-darkbg border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+                                <option value="Unity / 3D Game Developer">Unity / 3D Game Developer</option>
+                                <option value="Android App Developer">Android App Developer</option>
+                                <option value="2D & Casual Game Creator">2D & Casual Game Creator</option>
+                                <option value="Utility & AI Tools Builder">Utility & AI Tools Builder</option>
+                            </select>
+                        </div>
+                        <div class="bg-darkbg/90 rounded-2xl p-4 border border-slate-800 space-y-3">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <label class="text-xs font-bold text-slate-200"><i class="fa-solid fa-vault text-emerald-400 mr-1.5"></i> Creator Vault Withdrawal Preference</label>
+                                <span class="text-[11px] text-amber-300 bg-amber-500/10 border border-amber-500/20 px-2.5 py-0.5 rounded-full">In-Game Ads: 60% Owner • 40% Creator</span>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-darkcard border border-slate-700 cursor-pointer text-xs">
+                                    <input type="radio" name="onboarding-payout-mode" id="payout-mode-upi" value="UPI" checked onchange="toggleOnboardingPayoutField()" class="accent-emerald-500">
+                                    <div>
+                                        <div class="font-bold text-white">UPI Withdrawal</div>
+                                        <div class="text-[11px] text-slate-400">Withdraw from Creator Vault via UPI</div>
+                                    </div>
+                                </label>
+                                <label class="flex items-center gap-2.5 p-3 rounded-xl bg-darkcard border border-amber-500/40 cursor-pointer text-xs">
+                                    <input type="radio" name="onboarding-payout-mode" id="payout-mode-redeem" value="REDEEM_CODE" onchange="toggleOnboardingPayoutField()" class="accent-amber-400">
+                                    <div>
+                                        <div class="font-bold text-amber-300">Redeem Code Mode</div>
+                                        <div class="text-[11px] text-slate-400">Create Redeem Codes from Creator Vault</div>
+                                    </div>
+                                </label>
+                            </div>
+                            <div id="onboarding-upi-wrapper">
+                                <label class="block text-xs font-semibold text-slate-300 mb-1.5">Creator UPI ID (Optional if using Redeem Code)</label>
+                                <input type="text" id="creator-upi" placeholder="creator@upi"
+                                    class="w-full bg-darkcard border border-slate-800 rounded-xl px-4 py-3 text-sm text-white focus:outline-none focus:border-emerald-500">
+                            </div>
+                            <div id="onboarding-redeem-note" class="hidden text-xs text-amber-200 bg-amber-500/10 border border-amber-500/20 rounded-xl p-3">
+                                <i class="fa-solid fa-ticket mr-1.5 text-amber-400"></i>
+                                Aapka 40% in-game share aapke <strong>Creator Vault</strong> mein rahega aur aap wahan se <strong>Redeem Code</strong> bana kar nikal sakenge.
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:opacity-95 text-white font-bold text-sm shadow-lg transition cursor-pointer">
+                            Activate Creator Studio & Vault <i class="fa-solid fa-check-circle ml-1.5"></i>
+                        </button>
+                    </form>
+                </div>
+            </section>
+
+            <!-- VIEW C: CREATOR STUDIO -->
+            <section id="view-studio" class="hidden space-y-6 animate-fade-in">
+                <div class="glass-panel rounded-3xl p-5 sm:p-6 border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h2 id="studio-title" class="text-xl sm:text-2xl font-extrabold text-white">Creator Studio</h2>
+                            <span id="studio-username-tag" class="text-xs font-mono text-emerald-400 bg-emerald-500/10 border border-emerald-500/20 px-2.5 py-0.5 rounded-full">@developer_mohit</span>
+                        </div>
+                        <p id="studio-bio-preview" class="text-xs text-slate-400 mt-1">Upload custom game icons, HTML/APK/ZIP files or URLs, and let players play in fullscreen.</p>
+                    </div>
+                    <button type="button" onclick="switchStudioTab('upload')" class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold shadow-md transition self-start sm:self-auto cursor-pointer">
+                        <i class="fa-solid fa-plus mr-1.5"></i> Upload New App / Game
+                    </button>
+                </div>
+
+                <div class="flex items-center gap-1.5 border-b border-slate-800 overflow-x-auto">
+                    <button type="button" id="stab-manage" onclick="switchStudioTab('manage')" class="studio-tab px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold bg-darkcard text-white border-t border-x border-slate-800 whitespace-nowrap cursor-pointer">
+                        <i class="fa-solid fa-layer-group mr-1.5 text-brand-400"></i>My Apps (<span id="my-apps-count">0</span>)
+                    </button>
+                    <button type="button" id="stab-upload" onclick="switchStudioTab('upload')" class="studio-tab px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white whitespace-nowrap cursor-pointer">
+                        <i class="fa-solid fa-cloud-arrow-up mr-1.5 text-emerald-400"></i>Upload File / URL
+                    </button>
+                    <button type="button" id="stab-analytics" onclick="switchStudioTab('analytics')" class="studio-tab px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white whitespace-nowrap cursor-pointer">
+                        <i class="fa-solid fa-chart-line mr-1.5 text-sky-400"></i>Analytics
+                    </button>
+                    <button type="button" id="stab-adsdk" onclick="switchStudioTab('adsdk')" class="studio-tab px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white whitespace-nowrap cursor-pointer">
+                        <i class="fa-solid fa-coins mr-1.5 text-amber-400"></i>In-Game Ad SDK (60/40)
+                    </button>
+                </div>
+
+                <div id="studio-panel-manage" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div id="creator-apps-list" class="col-span-full grid grid-cols-1 md:grid-cols-2 gap-4"></div>
+                </div>
+
+                <div id="studio-panel-upload" class="hidden max-w-2xl glass-panel rounded-3xl p-5 sm:p-7 border border-slate-800">
+                    <h3 class="text-lg font-extrabold text-white mb-4">Publish App or Game (Custom Icon + File / URL)</h3>
+                    <form onsubmit="handleUploadApp(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">App / Game Title *</label>
+                                <input type="text" id="up-title" required placeholder="e.g., Run-fall"
+                                    class="w-full bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-brand-500">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Category *</label>
+                                <select id="up-category" class="w-full bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                                    <option value="Games">Games (General)</option>
+                                    <option value="Action">Action Game</option>
+                                    <option value="Arcade">Arcade Game</option>
+                                    <option value="Apps">Utility App</option>
+                                    <option value="Tools">Developer Tool</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="bg-darkbg/90 border border-amber-500/30 rounded-2xl p-4 space-y-3">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="block text-xs font-bold text-amber-300">
+                                    <i class="fa-solid fa-image mr-1.5"></i>Custom Game / App Icon (Upload Image or Pick Emoji)
+                                </label>
+                                <button type="button" onclick="clearCustomIcon()" class="text-[11px] text-slate-400 hover:text-white cursor-pointer">Reset Image</button>
+                            </div>
+                            <div class="flex items-center gap-3.5">
+                                <div id="up-icon-preview-box" class="w-16 h-16 rounded-2xl bg-darkcard border border-slate-700 flex items-center justify-center text-3xl overflow-hidden shrink-0">
+                                    <span id="up-icon-emoji-preview">🎮</span>
+                                    <img id="up-icon-img-preview" src="" alt="Icon Preview" class="hidden w-full h-full object-cover">
+                                </div>
+                                <div class="flex-1 space-y-2">
+                                    <input type="file" id="up-icon-file" accept="image/*" onchange="handleIconFileSelection(this)"
+                                        class="block w-full text-xs text-slate-300 file:mr-2.5 file:py-1.5 file:px-3 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-amber-500 file:text-slate-950 hover:file:bg-amber-400 cursor-pointer">
+                                    <div id="up-icon-status" class="text-[11px] text-slate-400">Upload PNG/JPG/WEBP for a Poki-style card cover, or pick an emoji below.</div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="bg-darkbg/90 border border-emerald-500/30 rounded-2xl p-4 space-y-2.5">
+                            <div class="flex items-center justify-between gap-2">
+                                <label class="block text-xs font-bold text-emerald-400">
+                                    <i class="fa-solid fa-file-arrow-up mr-1.5"></i>1. Upload Game / App File (HTML, APK, ZIP, etc.)
+                                </label>
+                                <span class="text-[10px] text-emerald-300">.html launches fullscreen!</span>
+                            </div>
+                            <input type="file" id="up-file" onchange="handleFileSelection(this)"
+                                class="block w-full text-xs text-slate-300 file:mr-3 file:py-2 file:px-3.5 file:rounded-xl file:border-0 file:text-xs file:font-bold file:bg-emerald-600 file:text-white hover:file:bg-emerald-500 cursor-pointer">
+                            <div id="up-file-status" class="text-[11px] text-slate-400">No file selected yet. HTML games play in full screen when clicked.</div>
+                        </div>
+
+                        <div class="bg-darkbg/90 border border-brand-500/30 rounded-2xl p-4 space-y-2.5">
+                            <label class="block text-xs font-bold text-brand-400">
+                                <i class="fa-solid fa-link mr-1.5"></i>2. Or Paste Game / App Download URL or Web Play Link
+                            </label>
+                            <input type="url" id="up-url" placeholder="https://example.com/my-game or playable web game URL"
+                                class="w-full bg-darkcard border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs text-white focus:outline-none focus:border-brand-500">
+                            <label class="flex items-center gap-2 text-[11px] text-slate-300 cursor-pointer pt-1">
+                                <input type="checkbox" id="up-playable" checked class="accent-brand-500 w-3.5 h-3.5">
+                                <span>Allow Players to Search & Play in Fullscreen</span>
+                            </label>
+                        </div>
+
+                        <div class="grid grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Version *</label>
+                                <input type="text" id="up-version" required value="1.0.0" class="w-full bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">File Size *</label>
+                                <input type="text" id="up-size" required value="42 MB" class="w-full bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Fallback Emoji</label>
+                                <select id="up-icon" onchange="syncEmojiPreview()" class="w-full bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                                    <option value="🎮">🎮 Controller</option>
+                                    <option value="🌧️">🌧️ Run-fall</option>
+                                    <option value="🏎️">🏎️ Racing</option>
+                                    <option value="⚔️">⚔️ Action</option>
+                                    <option value="🚀">🚀 Space</option>
+                                    <option value="📱">📱 Mobile App</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Full Description & Features *</label>
+                            <textarea id="up-desc" rows="3" required placeholder="Describe gameplay, controls, and features..."
+                                class="w-full bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white focus:outline-none focus:border-brand-500"></textarea>
+                        </div>
+
+                        <label class="flex items-center gap-2.5 p-3.5 rounded-2xl bg-darkbg border border-slate-800 cursor-pointer text-xs">
+                            <input type="checkbox" id="up-adsdk" checked class="accent-emerald-500 w-4 h-4">
+                            <div>
+                                <div class="font-bold text-white">Enable In-Game Ad SDK (60% Owner Vault / 40% Creator Vault)</div>
+                                <div class="text-slate-400">Applies only to ads placed inside your game. Website ads go 100% to Owner Vault.</div>
+                            </div>
+                        </label>
+
+                        <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 text-white font-bold text-sm shadow-lg cursor-pointer">
+                            <i class="fa-solid fa-cloud-arrow-up mr-1.5"></i> Virus Scan & Publish Live
+                        </button>
+                    </form>
+                </div>
+
+                <div id="studio-panel-analytics" class="hidden space-y-5">
+                    <div class="grid grid-cols-2 lg:grid-cols-5 gap-3">
+                        <div class="glass-panel p-4 rounded-2xl border border-slate-800">
+                            <div class="text-[11px] text-slate-400">Page Visits</div>
+                            <div id="stat-views" class="text-xl font-extrabold text-white mt-1">0</div>
+                        </div>
+                        <div class="glass-panel p-4 rounded-2xl border border-slate-800">
+                            <div class="text-[11px] text-slate-400">Total Downloads</div>
+                            <div id="stat-downloads" class="text-xl font-extrabold text-brand-400 mt-1">0</div>
+                        </div>
+                        <div class="glass-panel p-4 rounded-2xl border border-slate-800">
+                            <div class="text-[11px] text-slate-400">In-Game Gross</div>
+                            <div class="text-xl font-extrabold text-white mt-1">₹<span id="stat-gross">0</span></div>
+                        </div>
+                        <div class="glass-panel p-4 rounded-2xl border border-amber-500/20">
+                            <div class="text-[11px] text-amber-400">Owner Vault Cut (60%)</div>
+                            <div class="text-xl font-extrabold text-amber-300 mt-1">₹<span id="stat-platform-cut">0</span></div>
+                        </div>
+                        <div class="glass-panel p-4 rounded-2xl border border-emerald-500/30 col-span-2 lg:col-span-1">
+                            <div class="text-[11px] text-emerald-400">Creator Vault Share (40%)</div>
+                            <div class="text-xl font-extrabold text-emerald-400 mt-1">₹<span id="stat-creator-net">0</span></div>
+                        </div>
+                    </div>
+                    <div class="glass-panel rounded-3xl p-5 border border-slate-800 overflow-x-auto">
+                        <table class="w-full text-left text-xs min-w-[540px]">
+                            <thead>
+                                <tr class="border-b border-slate-800 text-slate-400">
+                                    <th class="py-2.5 px-2">App / Game</th>
+                                    <th class="py-2.5 px-2">Visits</th>
+                                    <th class="py-2.5 px-2">Downloads</th>
+                                    <th class="py-2.5 px-2">Source</th>
+                                    <th class="py-2.5 px-2">In-Game Gross</th>
+                                    <th class="py-2.5 px-2">Creator 40%</th>
+                                </tr>
+                            </thead>
+                            <tbody id="analytics-table-body" class="divide-y divide-slate-800/60"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div id="studio-panel-adsdk" class="hidden glass-panel rounded-3xl p-5 sm:p-7 border border-slate-800 space-y-5 max-w-2xl">
+                    <div>
+                        <h3 class="text-lg font-extrabold text-white">In-Game Ad SDK Integration (60/40 Auto-Split)</h3>
+                        <p class="text-xs text-slate-400 mt-1">Jab koi aapke game ke andar ad lagata hai, us revenue ka ₹60 Owner Vault mein aur ₹40 Creator Vault mein jata hai.</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <input type="text" id="sdk-api-key" readonly value="pf_live_sdk_98a76b54c321_60_40_split"
+                            class="flex-1 bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-xs font-mono text-emerald-400">
+                        <button type="button" onclick="copyTextValue(document.getElementById('sdk-api-key').value, 'Ad SDK Key copied!')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-white cursor-pointer">
+                            Copy Key
+                        </button>
+                    </div>
+                    <div class="p-4 rounded-2xl bg-darkbg border border-amber-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                        <div class="text-xs">
+                            <div class="font-bold text-white">Test In-Game Ad Impression (₹100 Gross)</div>
+                            <div class="text-slate-400">Simulates +₹60 Owner Vault & +₹40 Creator Vault.</div>
+                        </div>
+                        <button type="button" onclick="simulateAdRevenue()" class="px-4 py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs shrink-0 cursor-pointer">
+                            Simulate ₹100 In-Game Ad
+                        </button>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW D: WEBSITE AD APPLICATION & OWNER QUOTE / PAYMENT FLOW -->
+            <section id="view-promote" class="hidden max-w-4xl mx-auto space-y-6 animate-fade-in">
+                <div class="glass-panel rounded-3xl p-5 sm:p-8 border border-slate-800 shadow-2xl space-y-5">
+                    <div>
+                        <span class="text-xs font-bold uppercase tracking-wider text-amber-400">Website Ad Application (100% Owner Vault)</span>
+                        <h2 class="text-xl sm:text-2xl font-extrabold text-white mt-0.5">Apply to Promote Your Game or App on PlayForge</h2>
+                        <p class="text-xs sm:text-sm text-slate-400 mt-1">
+                            Apni app/game aur promotion ki poori details bhar kar <strong>Apply</strong> karein. Message owner ke paas aayega, owner amount batayenge, aur aapke agree karke pay karne ke baad ad chal jayega (<strong class="text-amber-300">100% website owner ko</strong>).
+                        </p>
+                    </div>
+
+                    <form onsubmit="submitWebsiteAdApplication(event)" class="space-y-4">
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">App / Game Type *</label>
+                                <select id="ad-app-type" class="w-full bg-darkbg border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white">
+                                    <option value="3D / Battle Royale / Action Game">3D / Battle Royale / Action Game</option>
+                                    <option value="Casual / Arcade / HTML5 Game">Casual / Arcade / HTML5 Game</option>
+                                    <option value="Mobile / Android Utility App">Mobile / Android Utility App</option>
+                                    <option value="Website / Brand / Creator Channel">Website / Brand / Creator Channel</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Kis Tarah Ki Promotion Chahiye? *</label>
+                                <select id="ad-promo-type" class="w-full bg-darkbg border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white">
+                                    <option value="Website Top Banner Spotlight">Website Top Banner Spotlight</option>
+                                    <option value="Featured Storefront Highlight">Featured Storefront Highlight</option>
+                                    <option value="Banner + Launch Push Promotion">Banner + Launch Push Promotion</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Campaign Headline *</label>
+                            <input type="text" id="ad-title" required placeholder="e.g., Play Run-fall — New 3D Challenge!"
+                                class="w-full bg-darkbg border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-semibold text-slate-300 mb-1">Full Promotion Details & Target Audience *</label>
+                            <textarea id="ad-desc" rows="3" required placeholder="Apne app/game aur promotion requirements ki poori detail likhein (kitne din, kaisa banner, target players)..."
+                                class="w-full bg-darkbg border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white"></textarea>
+                        </div>
+
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Target Link / Play URL (Optional)</label>
+                                <input type="url" id="ad-target-url" placeholder="https://your-game-or-app-link.com"
+                                    class="w-full bg-darkbg border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Call-To-Action Button</label>
+                                <input type="text" id="ad-cta" required value="Play Now"
+                                    class="w-full bg-darkbg border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white">
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-2xl bg-darkbg border border-slate-800 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+                            <span class="text-slate-400">Kisi creator ke <strong>game ke andar</strong> ad deal karni hai (60% Owner / 40% Creator)?</span>
+                            <button type="button" onclick="navigateTo('messages')" class="text-brand-400 hover:text-brand-300 font-bold whitespace-nowrap text-left cursor-pointer">
+                                Open Sponsor DM →
+                            </button>
+                        </div>
+
+                        <button type="submit" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-amber-500 to-orange-600 hover:opacity-95 text-slate-950 font-extrabold text-sm shadow-lg transition cursor-pointer">
+                            <i class="fa-solid fa-paper-plane mr-1.5"></i> Apply & Send Request to Owner
+                        </button>
+                    </form>
+                </div>
+
+                <!-- WEBSITE AD REQUESTS, OWNER QUOTE & PAY NOW QUEUE -->
+                <div class="glass-panel rounded-3xl p-5 sm:p-7 border border-slate-800 space-y-4">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <h3 class="text-base sm:text-lg font-extrabold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-file-invoice-dollar text-amber-400"></i> Website Ad Applications & Quote Approval
+                            </h3>
+                            <p class="text-xs text-slate-400">Owner amount set karega → Applicant agree & pay karega → Ad 100% Owner Vault mein credit hokar live chalega.</p>
+                        </div>
+                        <span id="ad-requests-count" class="text-xs text-slate-400">0 requests</span>
+                    </div>
+                    <div id="website-ad-requests-list" class="space-y-3"></div>
+                </div>
+            </section>
+
+            <!-- VIEW E: PRIVACY SPONSOR DM -->
+            <section id="view-messages" class="hidden animate-fade-in">
+                <div class="glass-panel rounded-3xl border border-slate-800 overflow-hidden grid grid-cols-1 md:grid-cols-12 min-h-[520px]">
+                    <div class="md:col-span-4 border-b md:border-b-0 md:border-r border-slate-800 bg-darkbg/60 flex flex-col">
+                        <div class="p-4 border-b border-slate-800">
+                            <div class="flex items-center justify-between mb-2">
+                                <h3 class="font-bold text-white text-sm flex items-center gap-2">
+                                    <i class="fa-solid fa-shield-halved text-emerald-400"></i> Privacy Sponsor DM
+                                </h3>
+                                <span class="text-[10px] bg-slate-800 text-slate-300 px-2 py-0.5 rounded-full">ID-Only</span>
+                            </div>
+                            <input type="text" id="chat-search" oninput="renderChatContacts()" placeholder="Search @username..."
+                                class="w-full bg-darkcard border border-slate-800 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-brand-500">
+                        </div>
+                        <div id="chat-contacts-list" class="flex-1 overflow-y-auto divide-y divide-slate-800/50 max-h-48 md:max-h-none"></div>
+                    </div>
+
+                    <div class="md:col-span-8 flex flex-col bg-darkcard/40">
+                        <div class="p-4 border-b border-slate-800 flex flex-wrap items-center justify-between gap-2 bg-darkcard">
+                            <div class="flex items-center gap-3">
+                                <div id="active-chat-avatar" class="w-9 h-9 rounded-full bg-brand-600/20 border border-brand-500/30 flex items-center justify-center font-bold text-brand-400 text-sm">@</div>
+                                <div>
+                                    <div id="active-chat-name" class="text-sm font-bold text-white">@arjun_dev</div>
+                                    <div id="active-chat-role" class="text-[11px] text-emerald-400">Verified Game Creator • ID-Only Chat</div>
+                                </div>
+                            </div>
+                            <button type="button" onclick="openDealModal()" class="px-3.5 py-2 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:opacity-95 text-white text-xs font-bold shadow-md transition cursor-pointer">
+                                <i class="fa-solid fa-handshake mr-1.5"></i> In-Game Deal (60/40)
+                            </button>
+                        </div>
+                        <div class="bg-amber-500/10 border-b border-amber-500/20 px-4 py-1.5 text-[11px] text-amber-300">
+                            <i class="fa-solid fa-lock mr-1"></i> Website ad requests yahan inbox message mein aati hain (100% Owner Vault). In-game deals 60% Owner Vault aur 40% Creator share mein split hote hain.
+                        </div>
+                        <div id="chat-messages-box" class="flex-1 p-4 overflow-y-auto space-y-3 min-h-[240px] max-h-[340px]"></div>
+                        <form onsubmit="sendChatMessage(event)" class="p-3 border-t border-slate-800 bg-darkcard flex items-center gap-2">
+                            <input type="text" id="chat-input" required placeholder="Message via @ID (No phone numbers)..."
+                                class="flex-1 bg-darkbg border border-slate-800 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-brand-500">
+                            <button type="submit" class="px-4 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-semibold text-sm transition cursor-pointer">
+                                <i class="fa-solid fa-paper-plane"></i>
+                            </button>
+                        </form>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW F: PROFILE & PERSONAL CREATOR VAULT -->
+            <section id="view-profile" class="hidden max-w-5xl mx-auto space-y-6 animate-fade-in">
+                <div class="glass-panel rounded-3xl p-5 sm:p-8 border border-slate-800 space-y-6">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800">
+                        <div class="flex items-center gap-4">
+                            <div id="profile-avatar" class="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-gradient-to-tr from-brand-600 to-emerald-500 flex items-center justify-center text-white text-2xl font-extrabold shrink-0">M</div>
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h2 id="profile-fullname" class="text-lg sm:text-xl font-extrabold text-white">User Name</h2>
+                                    <span id="profile-role-badge" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-300">Standard User</span>
+                                </div>
+                                <div id="profile-username" class="text-sm text-brand-400 font-mono">@username</div>
+                                <p id="profile-bio" class="text-xs text-slate-400 mt-1">Exploring indie games and apps on PlayForge.</p>
+                            </div>
+                        </div>
+                        <div class="bg-darkbg p-4 rounded-2xl border border-emerald-500/30 sm:text-right">
+                            <div class="text-xs text-emerald-400 font-bold">Personal Creator Vault (40% In-Game)</div>
+                            <div class="text-2xl sm:text-3xl font-extrabold text-white mt-0.5">₹<span id="profile-wallet">0</span></div>
+                            <div class="text-[11px] text-slate-400 mt-0.5">Internal PlayForge Vault (No bank needed)</div>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <form onsubmit="handleCreatorUpiWithdraw(event)" class="bg-darkbg/90 rounded-2xl p-4 border border-slate-800 space-y-3">
+                            <div class="text-xs font-bold text-emerald-400"><i class="fa-solid fa-arrow-up-from-bracket mr-1.5"></i> Withdraw from Creator Vault via UPI</div>
+                            <input type="text" id="creator-withdraw-upi" required placeholder="creator@upi"
+                                class="w-full bg-darkcard border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                            <div class="flex gap-2">
+                                <input type="number" id="creator-withdraw-amt" required min="1" placeholder="Amount (₹)"
+                                    class="w-32 bg-darkcard border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                                <button type="submit" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer">
+                                    Withdraw UPI
+                                </button>
+                            </div>
+                        </form>
+
+                        <form onsubmit="handleCreatorRedeemWithdraw(event)" class="bg-darkbg/90 rounded-2xl p-4 border border-slate-800 space-y-3">
+                            <div class="text-xs font-bold text-amber-300"><i class="fa-solid fa-ticket mr-1.5"></i> Create Redeem Code from Creator Vault</div>
+                            <p class="text-[11px] text-slate-400">Apne vault balance se Redeem Code banayein (bina UPI ke bhi kaam karta hai).</p>
+                            <div class="flex gap-2">
+                                <input type="number" id="creator-rc-amt" required min="1" placeholder="Code Value (₹)"
+                                    class="w-32 bg-darkcard border border-slate-700 rounded-xl px-3.5 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
+                                <button type="submit" class="flex-1 py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition cursor-pointer">
+                                    Create Redeem Code
+                                </button>
+                            </div>
+                        </form>
+                    </div>
+
+                    <div class="bg-darkbg/90 rounded-2xl p-4 border border-slate-800 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                        <div>
+                            <div class="text-xs font-bold uppercase tracking-wider text-brand-400">Default Vault Mode</div>
+                            <div class="text-sm font-bold text-white mt-0.5">
+                                Active Mode: <span id="profile-payout-mode-label" class="text-emerald-400">UPI</span>
+                                <span id="profile-payout-detail" class="text-xs font-mono text-slate-400 ml-2"></span>
+                            </div>
+                        </div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <input type="text" id="profile-upi-input" placeholder="Save UPI ID (e.g. name@upi)"
+                                class="bg-darkcard border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                            <button type="button" onclick="updateProfilePayoutMode('UPI')" class="px-3 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer">Use UPI</button>
+                            <button type="button" onclick="updateProfilePayoutMode('REDEEM_CODE')" class="px-3 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-bold transition cursor-pointer">Use Redeem Code</button>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 class="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                            <i class="fa-solid fa-download text-emerald-400"></i> My Downloaded Library
+                        </h3>
+                        <div id="my-downloads-list" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- VIEW G: REDEEM ENGINE + PASSWORD-LOCKED OWNER VAULT -->
+            <section id="view-redeem" class="hidden max-w-6xl mx-auto space-y-6 animate-fade-in">
+                <div class="glass-panel rounded-3xl p-5 sm:p-7 border border-amber-500/30 bg-gradient-to-r from-amber-950/20 via-darkcard to-indigo-950/20">
+                    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+                        <div class="space-y-1.5 max-w-2xl">
+                            <span class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-amber-300 bg-amber-500/15 border border-amber-500/30 px-3 py-1 rounded-full">
+                                <i class="fa-solid fa-shield-halved"></i> Hidden Owner Vault (Password Locked) & Redeem Engine
+                            </span>
+                            <h2 class="text-xl sm:text-2xl font-extrabold text-white">Redeem Code Vault & Owner Vault Control</h2>
+                            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+                                Website ads ki <strong class="text-amber-300">100% amount</strong> aapke password-locked <strong>Owner Vault</strong> mein jaati hai. Jab kisi game ke andar ad lagta hai, tab <strong class="text-amber-300">60% Owner Vault</strong> aur <strong class="text-emerald-400">40%</strong> creator vault / redeem code mein split hota hai.
+                            </p>
+                        </div>
+                        <div class="flex flex-wrap gap-2 shrink-0">
+                            <button type="button" onclick="openOwnerVaultModal()" class="px-4 py-3 rounded-2xl bg-slate-800 hover:bg-slate-700 text-amber-300 border border-amber-500/40 font-extrabold text-xs shadow-lg transition cursor-pointer">
+                                <i class="fa-solid fa-lock mr-1.5"></i> <span id="owner-vault-btn-label">Unlock Owner Vault</span>
+                            </button>
+                            <button type="button" onclick="runMohitRohanDemo()" class="px-4 py-3 rounded-2xl bg-gradient-to-r from-amber-500 to-orange-600 hover:opacity-95 text-slate-950 font-extrabold text-xs shadow-lg transition cursor-pointer">
+                                <i class="fa-solid fa-play mr-1.5"></i> Demo ₹100 In-Game Split
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="owner-vault-unlocked-panel" class="hidden glass-panel rounded-3xl p-5 sm:p-6 border border-amber-500/50 bg-amber-950/15 space-y-5 animate-fade-in">
+                    <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-amber-500/20">
+                        <div>
+                            <div class="text-xs font-bold uppercase tracking-wider text-amber-300"><i class="fa-solid fa-unlock mr-1.5"></i> Owner Vault Unlocked (100% Site Ads + 60% In-Game Ads)</div>
+                            <div class="text-3xl sm:text-4xl font-extrabold text-white mt-1">₹<span id="owner-vault-balance">60</span></div>
+                            <p class="text-xs text-slate-400">Internal website vault (no external bank linked). Withdraw via UPI or generate a Redeem Code.</p>
+                        </div>
+                        <div class="flex flex-wrap gap-2">
+                            <button type="button" onclick="openChangeVaultPasswordModal()" class="px-3.5 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-bold text-slate-200 border border-slate-700 cursor-pointer">
+                                <i class="fa-solid fa-key mr-1 text-amber-400"></i> Change Vault Password
+                            </button>
+                            <button type="button" onclick="lockOwnerVault()" class="px-3.5 py-2 rounded-xl bg-rose-600/20 hover:bg-rose-600/30 text-xs font-bold text-rose-300 border border-rose-500/30 cursor-pointer">
+                                <i class="fa-solid fa-lock mr-1"></i> Lock Vault
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <form onsubmit="handleOwnerUpiWithdraw(event)" class="bg-darkbg/90 p-4 rounded-2xl border border-slate-800 space-y-2.5">
+                            <div class="text-xs font-bold text-emerald-400"><i class="fa-solid fa-building-columns mr-1"></i> Withdraw Owner Vault via UPI</div>
+                            <input type="text" id="owner-upi-input" required placeholder="owner@upi"
+                                class="w-full bg-darkcard border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                            <div class="flex gap-2">
+                                <input type="number" id="owner-upi-amount" required min="1" value="60"
+                                    class="w-28 bg-darkcard border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-emerald-500">
+                                <button type="submit" class="flex-1 py-2 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold transition cursor-pointer">
+                                    Withdraw UPI
+                                </button>
+                            </div>
+                        </form>
+
+                        <form onsubmit="handleOwnerRedeemWithdraw(event)" class="bg-darkbg/90 p-4 rounded-2xl border border-slate-800 space-y-2.5">
+                            <div class="text-xs font-bold text-amber-300"><i class="fa-solid fa-ticket mr-1"></i> Convert Owner Vault to Redeem Code</div>
+                            <input type="number" id="owner-rc-amount" required min="1" value="60"
+                                class="w-full bg-darkcard border border-slate-700 rounded-xl px-3 py-2 text-xs text-white focus:outline-none focus:border-amber-400">
+                            <button type="submit" class="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 text-xs font-extrabold transition cursor-pointer">
+                                Generate Owner Redeem Code
+                            </button>
+                        </form>
+                    </div>
+
+                    <div>
+                        <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400 mb-2">Owner Vault Log</h4>
+                        <div id="owner-vault-logs" class="space-y-2 max-h-44 overflow-y-auto text-xs"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                    <div class="lg:col-span-5 glass-panel rounded-3xl p-5 sm:p-6 border border-slate-800 space-y-4">
+                        <h3 class="text-base font-bold text-white flex items-center gap-2">
+                            <i class="fa-solid fa-wand-magic-sparkles text-amber-400"></i> In-Game Ad Deal Redeem Code (60/40)
+                        </h3>
+                        <form onsubmit="handleCreateRedeemCode(event)" class="space-y-3.5">
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Sender / Advertiser (@ID)</label>
+                                <input type="text" id="rc-sender" required value="@mohit_games" class="w-full bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">Recipient Game Creator (@ID)</label>
+                                <input type="text" id="rc-recipient" required value="@rohan_app" class="w-full bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">In-Game Promotion Note</label>
+                                <input type="text" id="rc-note" required value="In-game banner inside Rohan's game" class="w-full bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold text-slate-300 mb-1">In-Game Deal Amount (₹ INR)</label>
+                                <input type="number" id="rc-gross" required min="10" value="100" oninput="updateRedeemSplitCalculator()" class="w-full bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                            </div>
+                            <div class="bg-darkbg rounded-2xl p-3.5 border border-slate-800 space-y-1.5 text-xs">
+                                <div class="flex justify-between text-slate-300">
+                                    <span>In-Game Deal Amount:</span>
+                                    <span class="font-bold text-white">₹<span id="rc-calc-gross">100</span></span>
+                                </div>
+                                <div class="flex justify-between text-amber-400">
+                                    <span>Owner Vault Cut (60%):</span>
+                                    <span class="font-bold">+ ₹<span id="rc-calc-platform">60</span></span>
+                                </div>
+                                <div class="pt-1.5 border-t border-slate-800 flex justify-between text-emerald-400 font-extrabold text-sm">
+                                    <span>Creator Redeem Value (40%):</span>
+                                    <span>₹<span id="rc-calc-redeem">40</span></span>
+                                </div>
+                            </div>
+                            <button type="submit" class="w-full py-3 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:opacity-95 text-white font-bold text-sm shadow-lg transition cursor-pointer">
+                                <i class="fa-solid fa-ticket mr-1.5"></i> Route 60% to Vault & Generate 40% Code
+                            </button>
+                        </form>
+
+                        <div class="pt-4 border-t border-slate-800 space-y-2.5">
+                            <label class="block text-xs font-bold text-white"><i class="fa-solid fa-gift text-emerald-400 mr-1.5"></i>Claim Redeem Code into Creator Vault</label>
+                            <div class="flex gap-2">
+                                <input type="text" id="rc-claim-input" placeholder="e.g. PF40-ROHAN-100"
+                                    class="flex-1 bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2 text-xs font-mono uppercase text-white focus:outline-none focus:border-emerald-500">
+                                <button type="button" onclick="claimRedeemCode()" class="px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-500 text-white text-xs font-bold transition cursor-pointer">
+                                    Claim
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="lg:col-span-7 glass-panel rounded-3xl p-5 sm:p-6 border border-slate-800 space-y-4">
+                        <div class="flex items-center justify-between">
+                            <h3 class="text-base font-bold text-white flex items-center gap-2">
+                                <i class="fa-solid fa-list-check text-emerald-400"></i> Issued Redeem Codes
+                            </h3>
+                            <span id="redeem-codes-count" class="text-xs text-slate-400">1 code</span>
+                        </div>
+                        <div id="redeem-codes-list" class="space-y-3 max-h-[540px] overflow-y-auto pr-1"></div>
+                    </div>
+                </div>
+            </section>
+        </main>
+    </div>
+
+    <!-- MODALS -->
+    <div id="owner-vault-password-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-sm w-full p-6 border border-amber-500/40 shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-extrabold text-amber-300"><i class="fa-solid fa-lock mr-1.5"></i> Owner Vault Password</h3>
+                <button type="button" onclick="closeOwnerVaultModal()" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-xs text-slate-400 mb-4">Sirf website owner hi password daal kar vault open kar sakta hai. (Default demo PIN: <span class="font-mono text-white">1234</span>)</p>
+            <form onsubmit="verifyOwnerVaultPassword(event)" class="space-y-4">
+                <input type="password" id="vault-password-input" required placeholder="Enter Owner Vault PIN / Password"
+                    class="w-full bg-darkbg border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-amber-400">
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs transition cursor-pointer">
+                    Unlock Owner Vault
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="change-vault-password-modal" class="fixed inset-0 z-50 hidden bg-black/80 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-sm w-full p-6 border border-slate-700 shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-base font-extrabold text-white"><i class="fa-solid fa-key mr-1.5 text-amber-400"></i> Update Vault Password</h3>
+                <button type="button" onclick="closeChangeVaultPasswordModal()" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="updateOwnerVaultPassword(event)" class="space-y-4">
+                <input type="password" id="new-vault-password-input" required minlength="4" placeholder="New Password (min 4 chars)"
+                    class="w-full bg-darkbg border border-slate-700 rounded-xl px-4 py-2.5 text-sm text-white focus:outline-none focus:border-brand-500">
+                <button type="submit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs transition cursor-pointer">
+                    Save New Password
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <div id="app-detail-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-2xl w-full p-5 sm:p-7 border border-slate-700 shadow-2xl max-h-[90vh] overflow-y-auto animate-fade-in">
+            <div class="flex items-start justify-between gap-4">
+                <div class="flex items-center gap-4">
+                    <div id="modal-app-icon-box" class="w-16 h-16 rounded-2xl bg-slate-800 flex items-center justify-center text-3xl shadow-inner border border-slate-700 overflow-hidden shrink-0">🎮</div>
+                    <div>
+                        <div class="flex flex-wrap items-center gap-2">
+                            <h3 id="modal-app-title" class="text-lg sm:text-xl font-extrabold text-white">App Title</h3>
+                            <span class="text-[11px] bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 px-2 py-0.5 rounded-full font-semibold">
+                                <i class="fa-solid fa-shield-virus mr-1"></i>Scan Clean
+                            </span>
+                        </div>
+                        <div class="text-xs text-slate-400 mt-1">
+                            By <span id="modal-app-creator" class="text-brand-400 font-semibold">@creator</span> • <span id="modal-app-category">Games</span>
+                        </div>
+                    </div>
+                </div>
+                <button type="button" onclick="closeAppModal()" class="w-9 h-9 rounded-full bg-slate-800 hover:bg-slate-700 text-slate-300 flex items-center justify-center shrink-0 cursor-pointer">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="grid grid-cols-3 gap-3 my-5 bg-darkbg p-3.5 rounded-2xl border border-slate-800 text-center">
+                <div><div class="text-xs text-slate-400">Downloads</div><div id="modal-app-downloads" class="text-sm font-extrabold text-white mt-0.5">1,240</div></div>
+                <div class="border-x border-slate-800"><div class="text-xs text-slate-400">Version</div><div id="modal-app-version" class="text-sm font-extrabold text-white mt-0.5">v1.2.0</div></div>
+                <div><div class="text-xs text-slate-400">File Size</div><div id="modal-app-size" class="text-sm font-extrabold text-white mt-0.5">45 MB</div></div>
+            </div>
+            <div class="mb-4 bg-darkbg/70 border border-slate-800 rounded-2xl p-3 text-xs text-slate-300 flex flex-wrap items-center justify-between gap-2">
+                <span><i class="fa-solid fa-file-zipper text-emerald-400 mr-1.5"></i>Package: <strong id="modal-app-filename" class="text-white font-mono">build.apk</strong></span>
+                <span id="modal-app-url-badge" class="text-[11px] text-brand-400 truncate max-w-xs"></span>
+            </div>
+            <div class="space-y-2 mb-5">
+                <h4 class="text-xs font-bold uppercase tracking-wider text-slate-400">About This App / Game</h4>
+                <p id="modal-app-desc" class="text-sm text-slate-200 leading-relaxed"></p>
+            </div>
+            <div class="bg-darkbg/90 rounded-2xl p-4 border border-slate-800 mb-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                <div>
+                    <div class="text-[11px] font-bold uppercase text-brand-400">Developer / Creator Profile</div>
+                    <div id="modal-creator-studio" class="text-sm font-bold text-white mt-0.5">Studio Name</div>
+                    <p id="modal-creator-bio" class="text-xs text-slate-400 mt-0.5"></p>
+                </div>
+                <button type="button" id="modal-message-creator-btn" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-brand-600 text-white text-xs font-bold border border-slate-700 transition whitespace-nowrap cursor-pointer">
+                    <i class="fa-solid fa-paper-plane mr-1.5"></i> In-Game Deal DM
+                </button>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <button type="button" id="modal-download-btn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 hover:opacity-95 text-white font-extrabold text-sm shadow-lg shadow-emerald-600/25 transition cursor-pointer">
+                    <i class="fa-solid fa-download mr-2"></i> Real Download File
+                </button>
+                <button type="button" id="modal-play-btn" class="w-full py-3.5 rounded-xl bg-gradient-to-r from-brand-600 to-indigo-500 hover:opacity-95 text-white font-extrabold text-sm shadow-lg transition cursor-pointer">
+                    <i class="fa-solid fa-expand mr-2"></i> Play Fullscreen
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- TRUE FULLSCREEN GAME RUNNER -->
+    <div id="play-game-modal" class="fixed inset-0 z-[100] hidden w-screen h-screen bg-black flex flex-col">
+        <div class="h-12 sm:h-14 px-3 sm:px-5 bg-slate-950/95 border-b border-slate-800 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-2.5 min-w-0">
+                <span class="w-2.5 h-2.5 rounded-full bg-emerald-400 shrink-0"></span>
+                <div class="min-w-0">
+                    <div id="play-modal-title" class="text-xs sm:text-sm font-extrabold text-white truncate">Game Runner</div>
+                    <div id="play-modal-subtitle" class="text-[10px] sm:text-xs text-slate-400 truncate">Fullscreen Mode</div>
+                </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+                <button type="button" onclick="toggleBrowserFullscreen()" title="Toggle Browser Fullscreen" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-brand-600 text-white text-xs font-bold transition cursor-pointer">
+                    <i class="fa-solid fa-expand mr-1"></i><span class="hidden sm:inline">Fullscreen</span>
+                </button>
+                <button type="button" onclick="closePlayModal()" title="Exit Game" class="px-3 py-1.5 rounded-xl bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white border border-rose-500/30 text-xs font-bold transition cursor-pointer">
+                    <i class="fa-solid fa-xmark mr-1"></i>Exit
+                </button>
+            </div>
+        </div>
+        <div id="play-game-container" class="flex-1 w-full h-full bg-black overflow-hidden flex items-center justify-center"></div>
+    </div>
+
+    <div id="update-app-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-6 border border-slate-700 shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-bold text-white">Update App / Push New Build</h3>
+                <button type="button" onclick="closeUpdateModal()" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <form onsubmit="saveAppUpdate(event)" class="space-y-4">
+                <input type="hidden" id="edit-app-id">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">App Title</label>
+                    <input type="text" id="edit-app-title" required class="w-full bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                </div>
+                <div class="grid grid-cols-2 gap-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">New Version</label>
+                        <input type="text" id="edit-app-version" required class="w-full bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-slate-300 mb-1">File Size</label>
+                        <input type="text" id="edit-app-size" required class="w-full bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">What's New / Description</label>
+                    <textarea id="edit-app-desc" rows="3" required class="w-full bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white"></textarea>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-sm cursor-pointer">Save & Publish Update</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="deal-modal" class="fixed inset-0 z-50 hidden bg-black/75 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="glass-panel rounded-3xl max-w-md w-full p-6 border border-emerald-500/40 shadow-2xl animate-fade-in">
+            <div class="flex items-center justify-between mb-3">
+                <h3 class="text-lg font-extrabold text-white"><i class="fa-solid fa-handshake text-emerald-400 mr-2"></i>In-Game Ad Deal (60/40)</h3>
+                <button type="button" onclick="closeDealModal()" class="text-slate-400 hover:text-white cursor-pointer"><i class="fa-solid fa-xmark"></i></button>
+            </div>
+            <p class="text-xs text-slate-400 mb-4">Jab kisi game ke andar ad lagta hai: 60% Owner Vault mein aur 40% Creator share mein split hota hai.</p>
+            <form onsubmit="submitSponsorshipDeal(event)" class="space-y-4">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">In-Game Ad Terms</label>
+                    <input type="text" id="deal-terms" required value="In-Game Banner Ad for 15 Days" class="w-full bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">In-Game Deal Amount (₹ INR)</label>
+                    <input type="number" id="deal-amount" required min="100" value="100" oninput="updateDealSplitPreview()" class="w-full bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-300 mb-1">Creator 40% Delivery Mode</label>
+                    <select id="deal-payout-mode" onchange="updateDealSplitPreview()" class="w-full bg-darkbg border border-slate-800 rounded-xl px-3.5 py-2.5 text-sm text-white">
+                        <option value="REDEEM_CODE">Generate 40% Redeem Code (No UPI Needed)</option>
+                        <option value="CREATOR_VAULT">Credit 40% to Partner's Creator Vault</option>
+                    </select>
+                </div>
+                <div class="bg-darkbg p-3.5 rounded-2xl border border-slate-800 space-y-1.5 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-amber-400">Owner Vault Cut (60%):</span>
+                        <span class="font-bold text-amber-400">+ ₹<span id="deal-preview-platform">60</span></span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-emerald-400">Creator 40% Share:</span>
+                        <span class="font-bold text-emerald-400">₹<span id="deal-preview-creator">40</span></span>
+                    </div>
+                </div>
+                <button type="submit" class="w-full py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm shadow-lg cursor-pointer">Confirm & Send In-Game Deal</button>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'playforge_vault_system_v8';
+        let idCounter = 1;
+        let pendingUploadedFileDataUrl = '';
+        let pendingUploadedFileName = '';
+        let pendingUploadedFileMime = '';
+        let pendingUploadedHtmlText = '';
+        let pendingCustomIconDataUrl = '';
+
+        function cloneData(obj) { return JSON.parse(JSON.stringify(obj)); }
+        function nextUid(prefix) { idCounter += 1; return `${prefix}_${Date.now()}_${idCounter}`; }
+        function calcSplit(gross) {
+            const safeGross = Math.max(0, Number(gross) || 0);
+            const platformCut = Math.round(safeGross * 0.60);
+            const creatorShare = safeGross - platformCut;
+            return { gross: safeGross, platformCut, creatorShare };
+        }
+
+        const initialApps = [
+            { id: 'app_1', title: 'Turbo Drift: Bharat Edition', category: 'Games', subCategory: 'Action', icon: '🏎️', customIconUrl: '', version: '2.1.0', size: '64 MB', fileName: 'turbo_drift_bharat_2.1.0.apk', fileUrl: '', fileDataUrl: '', htmlContent: '', fileMime: 'application/vnd.android.package-archive', playable: true, rating: '4.8', views: 4820, downloads: 1940, creatorUsername: '@arjun_dev', creatorStudio: 'Arjun Indie Games', creatorBio: 'Building high-FPS mobile racing & action games from Kota, India.', desc: 'Experience high-speed street drifting across iconic Indian highways with realistic physics and offline multiplayer mode.', adSdkEnabled: true, grossRevenue: 4500 },
+            { id: 'app_2', title: 'Pixel Yodha: Retro Arena', category: 'Games', subCategory: 'Arcade', icon: '⚔️', customIconUrl: '', version: '1.4.2', size: '38 MB', fileName: 'pixel_yodha_arena_1.4.2.apk', fileUrl: '', fileDataUrl: '', htmlContent: '', fileMime: 'application/vnd.android.package-archive', playable: true, rating: '4.6', views: 3190, downloads: 1120, creatorUsername: '@neha_creates', creatorStudio: 'PixelCraft Studio', creatorBio: '2D pixel art game developer creating addictive arcade survival games.', desc: 'Battle waves of mythic creatures in fast-paced 2D pixel combat. Unlock 15+ weapons and climb the global leaderboard.', adSdkEnabled: true, grossRevenue: 2800 },
+            { id: 'app_3', title: 'VaultGuard Offline Pass', category: 'Apps', subCategory: 'Tools', icon: '🛡️', customIconUrl: '', version: '3.0.1', size: '12 MB', fileName: 'vaultguard_offline_3.0.1.apk', fileUrl: '', fileDataUrl: '', htmlContent: '', fileMime: 'application/vnd.android.package-archive', playable: false, rating: '4.9', views: 2540, downloads: 980, creatorUsername: '@vikram_sec', creatorStudio: 'ZeroTrack Labs', creatorBio: 'Privacy-first Android utility tools with zero cloud tracking.', desc: 'Encrypted password & document locker that works 100% offline with biometric unlock.', adSdkEnabled: false, grossRevenue: 1200 },
+            { id: 'app_4', title: 'Astro Miner Tycoon', category: 'Games', subCategory: 'Arcade', icon: '🚀', customIconUrl: '', version: '1.1.0', size: '52 MB', fileName: 'astro_miner_tycoon_1.1.0.apk', fileUrl: '', fileDataUrl: '', htmlContent: '', fileMime: 'application/vnd.android.package-archive', playable: true, rating: '4.5', views: 1890, downloads: 640, creatorUsername: '@arjun_dev', creatorStudio: 'Arjun Indie Games', creatorBio: 'Building high-FPS mobile racing & action games from Kota, India.', desc: 'Build asteroid mining colonies, upgrade laser drills, and trade rare space minerals.', adSdkEnabled: true, grossRevenue: 1500 }
+        ];
+
+        const initialRedeemCodes = [
+            { id: 'rc_seed_1', code: 'PF40-ROHAN-100', sender: '@mohit_games', recipient: '@rohan_app', note: "Promote Mohit's Game inside Rohan's App", grossAmount: 100, platformCut: 60, redeemValue: 40, status: 'ACTIVE', createdAt: 'Today' }
+        ];
+
+        const initialChatThreads = {
+            '@arjun_dev': { name: 'Arjun Indie Games', role: 'Verified Game Creator • Creator Vault Active', unread: 1, messages: [{ sender: '@arjun_dev', text: 'Namaste! Welcome to PlayForge. In-game ad deal ke liye yahan offer bhej sakte hain.', time: '10:15 AM' }] },
+            '@neha_creates': { name: 'PixelCraft Studio', role: 'Verified Indie Creator • Arcade Specialist', unread: 1, messages: [{ sender: '@neha_creates', text: 'Hi! Pixel Yodha mein in-game ad slots available hain.', time: 'Yesterday' }] },
+            '@rohan_app': { name: 'Rohan App Studio', role: 'Creator • Redeem Code & Vault Mode', unread: 0, messages: [{ sender: '@rohan_app', text: 'Hi! Main apne vault se Redeem Code ya UPI withdrawal use karta hoon.', time: 'Today' }] }
+        };
+
+        let currentUser = null;
+        let selectedCategory = 'All';
+        let activeChatPartner = '@arjun_dev';
+        let ownerVaultBalance = 60;
+        let ownerVaultPassword = '1234';
+        let isOwnerVaultUnlocked = false;
+        let ownerVaultLogs = [{ text: 'Seed 60% cut from ₹100 demo in-game transaction (+₹60)', time: 'Initial' }];
+        let creatorVaults = { '@arjun_dev': 2400, '@neha_creates': 0, '@rohan_app': 0, '@developer_mohit': 0 };
+        let appsDB = cloneData(initialApps);
+        let myDownloads = ['app_1'];
+        let redeemCodesDB = cloneData(initialRedeemCodes);
+        let chatThreads = cloneData(initialChatThreads);
+        let websiteAdRequests = [];
+
+        function submitWebsiteAdApplication(e) {
+            e.preventDefault();
+            const appType = document.getElementById('ad-app-type').value;
+            const promoType = document.getElementById('ad-promo-type').value;
+            const title = document.getElementById('ad-title').value.trim();
+            const desc = document.getElementById('ad-desc').value.trim();
+            const targetUrl = document.getElementById('ad-target-url').value.trim();
+            const cta = document.getElementById('ad-cta').value.trim() || 'Play Now';
+            const applicant = currentUser ? currentUser.username : '@guest_user';
+
+            const req = {
+                id: nextUid('wad'),
+                applicant,
+                appType,
+                promoType,
+                title,
+                desc,
+                targetUrl,
+                cta,
+                quotedAmount: 500,
+                status: 'PENDING_OWNER_QUOTE',
+                createdAt: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            };
+            websiteAdRequests.unshift(req);
+
+            if (!chatThreads[applicant]) {
+                chatThreads[applicant] = {
+                    name: currentUser ? currentUser.name : applicant,
+                    role: 'Advertiser • Website Ad Request Thread',
+                    unread: 1,
+                    messages: []
+                };
+            }
+            chatThreads[applicant].unread = (chatThreads[applicant].unread || 0) + 1;
+            chatThreads[applicant].messages.push({
+                sender: applicant,
+                text: `[Website Ad Request] "${title}" (${appType} | ${promoType}): ${desc}`,
+                time: req.createdAt
+            });
+
+            e.target.reset();
+            saveState();
+            updateUnreadBadge();
+            renderWebsiteAdRequests();
+            renderChatContacts();
+            if (activeChatPartner === applicant) renderChatMessages();
+            showToast('Website ad request sent to Owner! Owner quote set karega, uske baad payment & live ad chalega.', 'success');
+        }
+
+        function setOwnerQuoteAmount(reqId) {
+            const input = document.getElementById(`quote-input-${reqId}`);
+            const amt = Number(input ? input.value : 0);
+            if (!amt || amt < 1) return showToast('Enter a valid quote amount (₹).', 'error');
+            const req = websiteAdRequests.find(r => r.id === reqId);
+            if (!req) return;
+            req.quotedAmount = amt;
+            req.status = 'QUOTED_WAITING_PAY';
+
+            if (!chatThreads[req.applicant]) {
+                chatThreads[req.applicant] = { name: req.applicant, role: 'Advertiser', unread: 1, messages: [] };
+            }
+            chatThreads[req.applicant].unread = (chatThreads[req.applicant].unread || 0) + 1;
+            chatThreads[req.applicant].messages.push({
+                sender: '@owner',
+                text: `[Owner Quote] Campaign "${req.title}" ke liye ₹${amt} finalize kiya gaya hai. Agree karke pay karein (100% website revenue Owner Vault mein jayega).`,
+                time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+            });
+
+            saveState();
+            updateUnreadBadge();
+            renderWebsiteAdRequests();
+            renderChatContacts();
+            if (activeChatPartner === req.applicant) renderChatMessages();
+            showToast(`Quote of ₹${amt} sent for "${req.title}". Applicant can now accept & pay!`, 'info');
+        }
+
+        function payAndActivateWebsiteAd(reqId) {
+            const req = websiteAdRequests.find(r => r.id === reqId);
+            if (!req || req.status === 'PAID_LIVE') return;
+            const amount = Number(req.quotedAmount) || 0;
+            if (amount <= 0) return showToast('Waiting for Owner quote amount.', 'error');
+
+            req.status = 'PAID_LIVE';
+            ownerVaultBalance += amount;
+            addOwnerVaultLog(`100% Website Ad Payment from ${req.applicant} ("${req.title}") (+₹${amount})`);
+
+            document.getElementById('banner-tag').textContent = `${req.promoType} • 100% Site Ad`;
+            document.getElementById('banner-title').textContent = req.title;
+            document.getElementById('banner-desc').textContent = req.desc;
+            const ctaBtn = document.getElementById('banner-cta-btn');
+            if (req.targetUrl && /^https?:\/\//i.test(req.targetUrl)) {
+                ctaBtn.onclick = () => window.open(req.targetUrl, '_blank', 'noopener,noreferrer');
+            } else {
+                ctaBtn.onclick = () => navigateTo('promote');
+            }
+            ctaBtn.innerHTML = `${req.cta} <i class="fa-solid fa-arrow-up-right-from-square ml-1.5 text-brand-600"></i>`;
+
+            if (chatThreads[req.applicant]) {
+                chatThreads[req.applicant].messages.push({
+                    sender: req.applicant,
+                    text: `[Payment Confirmed] Agreed & paid ₹${amount} for "${req.title}". Ad is now LIVE on website (100% to Owner Vault).`,
+                    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                });
+            }
+
+            saveState();
+            renderOwnerVaultUI();
+            renderWebsiteAdRequests();
+            renderChatContacts();
+            if (activeChatPartner === req.applicant) renderChatMessages();
+            showToast(`₹${amount} Paid! Ad is LIVE on website & 100% (₹${amount}) added to Owner Vault.`, 'success');
+        }
+
+        function renderWebsiteAdRequests() {
+            const listEl = document.getElementById('website-ad-requests-list');
+            const countEl = document.getElementById('ad-requests-count');
+            if (!listEl) return;
+            if (countEl) countEl.textContent = `${websiteAdRequests.length} requests`;
+
+            if (!websiteAdRequests.length) {
+                listEl.innerHTML = `<div class="bg-darkbg/70 border border-slate-800 rounded-2xl p-5 text-center text-xs text-slate-400">Abhi koi website ad application nahi aayi hai. Upar form bhar kar apply karein.</div>`;
+                return;
+            }
+
+            listEl.innerHTML = websiteAdRequests.map(req => {
+                const badgeMap = {
+                    'PENDING_OWNER_QUOTE': `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">Waiting Owner Amount</span>`,
+                    'QUOTED_WAITING_PAY': `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-sky-500/20 text-sky-300 border border-sky-500/30">Quoted: ₹${req.quotedAmount} (Pay to Go Live)</span>`,
+                    'PAID_LIVE': `<span class="text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">LIVE • ₹${req.quotedAmount} (100% Owner Vault)</span>`
+                };
+                return `
+                    <div class="bg-darkbg/95 border border-slate-800 rounded-2xl p-4 space-y-3">
+                        <div class="flex flex-wrap items-start justify-between gap-2">
+                            <div>
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <h4 class="text-sm font-extrabold text-white">${req.title}</h4>
+                                    ${badgeMap[req.status] || ''}
+                                </div>
+                                <div class="text-[11px] text-slate-400 mt-0.5">By <strong class="text-brand-400">${req.applicant}</strong> • ${req.appType} • ${req.promoType} • ${req.createdAt}</div>
+                            </div>
+                            <button type="button" onclick="openDirectChatWith('${req.applicant}', 'Advertiser')" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-[11px] font-semibold text-slate-200 cursor-pointer">
+                                <i class="fa-solid fa-message mr-1 text-brand-400"></i>DM
+                            </button>
+                        </div>
+                        <p class="text-xs text-slate-300 leading-relaxed">${req.desc}</p>
+                        ${req.status !== 'PAID_LIVE' ? `
+                            <div class="pt-3 border-t border-slate-800/80 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                                <div class="flex items-center gap-2">
+                                    <span class="text-[11px] text-amber-300 font-semibold">Owner Quote (₹):</span>
+                                    <input type="number" id="quote-input-${req.id}" min="1" value="${req.quotedAmount || 500}" class="w-24 bg-darkcard border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs text-white">
+                                    <button type="button" onclick="setOwnerQuoteAmount('${req.id}')" class="px-3 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-extrabold text-xs cursor-pointer">
+                                        Send Amount
+                                    </button>
+                                </div>
+                                <button type="button" onclick="payAndActivateWebsiteAd('${req.id}')" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-extrabold text-xs cursor-pointer">
+                                    <i class="fa-solid fa-check-circle mr-1"></i> Agree & Pay ₹${req.quotedAmount} (100% Site)
+                                </button>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderAppIconHtml(app, sizeClass = 'text-4xl') {
+            if (app && app.customIconUrl) {
+                return `<img src="${app.customIconUrl}" alt="${app.title}" class="w-full h-full object-cover">`;
+            }
+            return `<span class="${sizeClass}">${(app && app.icon) || '🎮'}</span>`;
+        }
+
+        function syncEmojiPreview() {
+            const sel = document.getElementById('up-icon');
+            const em = document.getElementById('up-icon-emoji-preview');
+            if (sel && em && !pendingCustomIconDataUrl) em.textContent = sel.value;
+        }
+
+        function clearCustomIcon() {
+            pendingCustomIconDataUrl = '';
+            const fileInput = document.getElementById('up-icon-file');
+            const imgEl = document.getElementById('up-icon-img-preview');
+            const emEl = document.getElementById('up-icon-emoji-preview');
+            const stEl = document.getElementById('up-icon-status');
+            if (fileInput) fileInput.value = '';
+            if (imgEl) { imgEl.src = ''; imgEl.classList.add('hidden'); }
+            if (emEl) { emEl.classList.remove('hidden'); syncEmojiPreview(); }
+            if (stEl) stEl.textContent = 'Upload PNG/JPG/WEBP for a Poki-style card cover, or pick an emoji below.';
+        }
+
+        function handleIconFileSelection(inputEl) {
+            const file = inputEl && inputEl.files && inputEl.files[0];
+            const imgEl = document.getElementById('up-icon-img-preview');
+            const emEl = document.getElementById('up-icon-emoji-preview');
+            const stEl = document.getElementById('up-icon-status');
+            if (!file) return clearCustomIcon();
+            const reader = new FileReader();
+            reader.onload = () => {
+                if (typeof reader.result === 'string') {
+                    pendingCustomIconDataUrl = reader.result;
+                    if (imgEl) { imgEl.src = reader.result; imgEl.classList.remove('hidden'); }
+                    if (emEl) emEl.classList.add('hidden');
+                    if (stEl) stEl.textContent = `Custom icon selected: ${file.name}`;
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        function handleFileSelection(inputEl) {
+            const statusEl = document.getElementById('up-file-status');
+            const sizeEl = document.getElementById('up-size');
+            const file = inputEl && inputEl.files && inputEl.files[0];
+            pendingUploadedHtmlText = '';
+            if (!file) {
+                pendingUploadedFileDataUrl = ''; pendingUploadedFileName = ''; pendingUploadedFileMime = '';
+                if (statusEl) statusEl.textContent = 'No file selected yet.';
+                return;
+            }
+            pendingUploadedFileName = file.name;
+            pendingUploadedFileMime = file.type || 'application/octet-stream';
+            const sizeMb = (file.size / (1024 * 1024));
+            if (sizeEl) sizeEl.value = sizeMb >= 0.1 ? `${sizeMb.toFixed(1)} MB` : `${Math.max(1, Math.round(file.size / 1024))} KB`;
+
+            const isHtmlFile = /\.html?$/i.test(file.name) || (file.type && file.type.includes('html'));
+            if (isHtmlFile && file.size <= 5 * 1024 * 1024) {
+                const txtReader = new FileReader();
+                txtReader.onload = () => {
+                    pendingUploadedHtmlText = typeof txtReader.result === 'string' ? txtReader.result : '';
+                    if (statusEl) statusEl.textContent = `HTML Game Ready for Fullscreen: ${file.name} (${sizeEl ? sizeEl.value : ''})`;
+                };
+                txtReader.readAsText(file);
+            }
+
+            if (file.size <= 15 * 1024 * 1024) {
+                const reader = new FileReader();
+                reader.onload = () => {
+                    pendingUploadedFileDataUrl = typeof reader.result === 'string' ? reader.result : '';
+                    if (!isHtmlFile && statusEl) statusEl.textContent = `File Ready: ${file.name} (${sizeEl ? sizeEl.value : ''})`;
+                };
+                reader.readAsDataURL(file);
+            } else {
+                pendingUploadedFileDataUrl = '';
+                if (statusEl) statusEl.textContent = `Large file selected: ${file.name} (${sizeEl ? sizeEl.value : ''})`;
+            }
+        }
+
+        function triggerRealFileDownload(app) {
+            try {
+                if (app.fileDataUrl && app.fileDataUrl.startsWith('data:')) {
+                    const a = document.createElement('a');
+                    a.href = app.fileDataUrl;
+                    a.download = app.fileName || `${app.title.toLowerCase().replace(/\s+/g, '_')}.bin`;
+                    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                    return `Downloaded real file: ${a.download}`;
+                }
+                if (app.fileUrl) {
+                    window.open(app.fileUrl, '_blank', 'noopener,noreferrer');
+                    return `Opened download link for ${app.title}`;
+                }
+                const safeSlug = (app.title || 'app_build').toLowerCase().replace(/[^a-z0-9]+/g, '_');
+                const dlName = app.fileName || `${safeSlug}_v${app.version}.txt`;
+                const content = [
+                    `PlayForge Store Build Package`,
+                    `Title: ${app.title}`,
+                    `Creator: ${app.creatorStudio} (${app.creatorUsername})`,
+                    `Category: ${app.category} / ${app.subCategory}`,
+                    `Version: ${app.version} | Size: ${app.size}`,
+                    `Description: ${app.desc}`,
+                    `Downloaded at: ${new Date().toISOString()}`
+                ].join('\n');
+                const blob = new Blob([content], { type: 'text/plain;charset=utf-8' });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url; a.download = dlName;
+                document.body.appendChild(a); a.click(); document.body.removeChild(a);
+                setTimeout(() => URL.revokeObjectURL(url), 1000);
+                return `Downloaded build file: ${dlName}`;
+            } catch (_) {
+                return `Download started for ${app.title}`;
+            }
+        }
+
+        function openPlayGameModalById(appId) {
+            const app = appsDB.find(a => a.id === appId);
+            if (!app) return;
+            app.views += 1;
+            saveState();
+            openPlayGameModal(app);
+        }
+
+        function openPlayGameModal(app) {
+            const modal = document.getElementById('play-game-modal');
+            const titleEl = document.getElementById('play-modal-title');
+            const subEl = document.getElementById('play-modal-subtitle');
+            const box = document.getElementById('play-game-container');
+            if (!modal || !box || !app) return;
+
+            titleEl.textContent = app.title;
+            subEl.textContent = `${app.creatorUsername} • v${app.version} • Fullscreen`;
+
+            if (app.htmlContent) {
+                const fullStyleInject = `<style>html,body{margin:0!important;padding:0!important;width:100%!important;height:100%!important;min-height:100vh!important;max-width:none!important;overflow:auto!important;}</style>`;
+                const docHtml = /<head[\s>]/i.test(app.htmlContent)
+                    ? app.htmlContent.replace(/<head([^>]*)>/i, `<head$1>${fullStyleInject}`)
+                    : `${fullStyleInject}${app.htmlContent}`;
+                const iframe = document.createElement('iframe');
+                iframe.className = 'w-full h-full border-0 block bg-black';
+                iframe.setAttribute('allowfullscreen', 'true');
+                iframe.setAttribute('sandbox', 'allow-scripts allow-same-origin allow-forms allow-pointer-lock allow-modals');
+                iframe.srcdoc = docHtml;
+                box.innerHTML = '';
+                box.appendChild(iframe);
+            } else if (app.fileUrl && /^https?:\/\//i.test(app.fileUrl)) {
+                box.innerHTML = `<iframe src="${app.fileUrl}" class="w-full h-full border-0 block bg-black" allowfullscreen sandbox="allow-scripts allow-same-origin allow-popups allow-pointer-lock"></iframe>`;
+            } else {
+                box.innerHTML = `
+                    <div class="w-full h-full flex flex-col items-center justify-center p-6 text-center space-y-5 bg-gradient-to-b from-indigo-950/60 via-slate-950 to-black">
+                        <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Fullscreen Arcade Runner — ${app.title}</div>
+                        <p class="text-xs sm:text-sm text-slate-300 max-w-md">Tap or click the target to score points in fullscreen mode.</p>
+                        <div class="flex items-center justify-center gap-4 text-xs font-bold">
+                            <span class="px-4 py-2 rounded-xl bg-darkcard border border-slate-800 text-amber-300">Score: <span id="mini-game-score">0</span></span>
+                            <button type="button" onclick="boostMiniGameScore()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold cursor-pointer">
+                                <i class="fa-solid fa-bolt mr-1"></i> Score +10
+                            </button>
+                        </div>
+                        <div class="w-full max-w-2xl h-64 sm:h-80 rounded-3xl bg-slate-900/90 border border-slate-800 relative overflow-hidden flex items-center justify-center">
+                            <button type="button" id="mini-target-btn" onclick="boostMiniGameScore()" class="px-5 py-3 rounded-2xl bg-brand-600 hover:bg-brand-500 text-white text-sm font-extrabold shadow-xl transition cursor-pointer">
+                                ${app.icon || '🎮'} Hit Target (+10)
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }
+
+            modal.classList.remove('hidden');
+            try {
+                if (modal.requestFullscreen && !document.fullscreenElement) {
+                    modal.requestFullscreen().catch(() => {});
+                }
+            } catch (_) {}
+        }
+
+        function toggleBrowserFullscreen() {
+            const modal = document.getElementById('play-game-modal');
+            try {
+                if (!document.fullscreenElement && modal && modal.requestFullscreen) {
+                    modal.requestFullscreen().catch(() => {});
+                } else if (document.fullscreenElement && document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                }
+            } catch (_) {}
+        }
+
+        function boostMiniGameScore() {
+            const el = document.getElementById('mini-game-score');
+            const btn = document.getElementById('mini-target-btn');
+            if (!el) return;
+            el.textContent = String((Number(el.textContent) || 0) + 10);
+            if (btn) {
+                const x = Math.floor(Math.random() * 180) - 90;
+                const y = Math.floor(Math.random() * 90) - 45;
+                btn.style.transform = `translate(${x}px, ${y}px)`;
+            }
+        }
+
+        function closePlayModal() {
+            try {
+                if (document.fullscreenElement && document.exitFullscreen) {
+                    document.exitFullscreen().catch(() => {});
+                }
+            } catch (_) {}
+            document.getElementById('play-game-modal').classList.add('hidden');
+            document.getElementById('play-game-container').innerHTML = '';
+        }
+
+        function getCreatorVaultBalance(username) {
+            if (!username) return 0;
+            if (typeof creatorVaults[username] !== 'number') creatorVaults[username] = 0;
+            return creatorVaults[username];
+        }
+
+        function addCreatorVaultBalance(username, amount) {
+            if (!username || !amount) return;
+            creatorVaults[username] = getCreatorVaultBalance(username) + amount;
+        }
+
+        function saveState() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify({
+                    currentUser, ownerVaultBalance, ownerVaultPassword, ownerVaultLogs,
+                    creatorVaults, appsDB, myDownloads, redeemCodesDB, chatThreads, websiteAdRequests
+                }));
+            } catch (_) {}
+        }
+
+        function loadState() {
+            try {
+                const raw = localStorage.getItem(STORAGE_KEY) || localStorage.getItem('playforge_vault_system_v7');
+                if (!raw) return;
+                const p = JSON.parse(raw);
+                if (Array.isArray(p.appsDB) && p.appsDB.length) appsDB = p.appsDB;
+                if (Array.isArray(p.myDownloads)) myDownloads = p.myDownloads;
+                if (Array.isArray(p.redeemCodesDB)) redeemCodesDB = p.redeemCodesDB;
+                if (Array.isArray(p.websiteAdRequests)) websiteAdRequests = p.websiteAdRequests;
+                if (p.chatThreads && typeof p.chatThreads === 'object') chatThreads = p.chatThreads;
+                if (typeof p.ownerVaultBalance === 'number') ownerVaultBalance = p.ownerVaultBalance;
+                if (typeof p.ownerVaultPassword === 'string') ownerVaultPassword = p.ownerVaultPassword;
+                if (Array.isArray(p.ownerVaultLogs)) ownerVaultLogs = p.ownerVaultLogs;
+                if (p.creatorVaults && typeof p.creatorVaults === 'object') creatorVaults = p.creatorVaults;
+                if (p.currentUser && p.currentUser.username) {
+                    currentUser = p.currentUser;
+                    if (typeof creatorVaults[currentUser.username] !== 'number') {
+                        creatorVaults[currentUser.username] = typeof currentUser.wallet === 'number' ? currentUser.wallet : 0;
+                    }
+                }
+            } catch (_) {}
+        }
+
+        function resetAllData() {
+            try { localStorage.removeItem(STORAGE_KEY); } catch (_) {}
+            appsDB = cloneData(initialApps);
+            myDownloads = ['app_1'];
+            redeemCodesDB = cloneData(initialRedeemCodes);
+            chatThreads = cloneData(initialChatThreads);
+            websiteAdRequests = [];
+            ownerVaultBalance = 60;
+            ownerVaultPassword = '1234';
+            isOwnerVaultUnlocked = false;
+            ownerVaultLogs = [{ text: 'Seed 60% cut from ₹100 demo in-game transaction (+₹60)', time: 'Initial' }];
+            creatorVaults = { '@arjun_dev': 2400, '@neha_creates': 0, '@rohan_app': 0, '@developer_mohit': 0 };
+            if (currentUser) {
+                if (typeof creatorVaults[currentUser.username] !== 'number') creatorVaults[currentUser.username] = 0;
+                currentUser.wallet = getCreatorVaultBalance(currentUser.username);
+                syncUserUI(); renderStoreApps(); renderChatContacts(); renderChatMessages();
+                renderRedeemCodesLedger(); renderOwnerVaultUI(); renderWebsiteAdRequests();
+            }
+            showToast('Demo data reset (Owner Vault PIN: 1234).', 'info');
+        }
+
+        function copyTextValue(text, successMsg) {
+            if (navigator.clipboard && window.isSecureContext) {
+                navigator.clipboard.writeText(text).then(() => showToast(successMsg, 'success')).catch(() => fallbackCopy(text, successMsg));
+            } else {
+                fallbackCopy(text, successMsg);
+            }
+        }
+
+        function fallbackCopy(text, successMsg) {
+            const t = document.createElement('input');
+            t.value = text;
+            document.body.appendChild(t); t.select(); document.execCommand('copy'); document.body.removeChild(t);
+            showToast(successMsg, 'success');
+        }
+
+        function showToast(message, type = 'info') {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const colors = {
+                success: 'bg-emerald-950/95 border-emerald-500/50 text-emerald-200',
+                error: 'bg-rose-950/95 border-rose-500/50 text-rose-200',
+                info: 'bg-slate-900/95 border-brand-500/50 text-slate-100'
+            };
+            const icons = {
+                success: 'fa-circle-check text-emerald-400',
+                error: 'fa-triangle-exclamation text-rose-400',
+                info: 'fa-circle-info text-brand-400'
+            };
+            toast.className = `pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-2xl border shadow-xl backdrop-blur-md text-xs font-medium animate-fade-in ${colors[type] || colors.info}`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-base"></i><span>${message}</span>`;
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0'; toast.style.transition = 'opacity 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3500);
+        }
+
+        function addOwnerVaultLog(text) {
+            ownerVaultLogs.unshift({ text, time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) });
+            if (ownerVaultLogs.length > 25) ownerVaultLogs.pop();
+        }
+
+        function openOwnerVaultModal() {
+            if (isOwnerVaultUnlocked) { renderOwnerVaultUI(); return; }
+            document.getElementById('vault-password-input').value = '';
+            document.getElementById('owner-vault-password-modal').classList.remove('hidden');
+            document.getElementById('vault-password-input').focus();
+        }
+
+        function closeOwnerVaultModal() { document.getElementById('owner-vault-password-modal').classList.add('hidden'); }
+
+        function verifyOwnerVaultPassword(e) {
+            e.preventDefault();
+            if (document.getElementById('vault-password-input').value !== ownerVaultPassword) {
+                return showToast('Wrong Owner Vault password! Access denied.', 'error');
+            }
+            isOwnerVaultUnlocked = true;
+            closeOwnerVaultModal(); renderOwnerVaultUI();
+            showToast('Owner Vault unlocked!', 'success');
+        }
+
+        function lockOwnerVault() { isOwnerVaultUnlocked = false; renderOwnerVaultUI(); showToast('Owner Vault locked.', 'info'); }
+
+        function openChangeVaultPasswordModal() {
+            document.getElementById('new-vault-password-input').value = '';
+            document.getElementById('change-vault-password-modal').classList.remove('hidden');
+        }
+
+        function closeChangeVaultPasswordModal() { document.getElementById('change-vault-password-modal').classList.add('hidden'); }
+
+        function updateOwnerVaultPassword(e) {
+            e.preventDefault();
+            const nextPass = document.getElementById('new-vault-password-input').value.trim();
+            if (nextPass.length < 4) return showToast('Password must be at least 4 characters.', 'error');
+            ownerVaultPassword = nextPass;
+            saveState(); closeChangeVaultPasswordModal();
+            showToast('Owner Vault password updated!', 'success');
+        }
+
+        function renderOwnerVaultUI() {
+            const panel = document.getElementById('owner-vault-unlocked-panel');
+            const label = document.getElementById('owner-vault-btn-label');
+            const balEl = document.getElementById('owner-vault-balance');
+            const logsEl = document.getElementById('owner-vault-logs');
+            if (balEl) balEl.textContent = ownerVaultBalance.toLocaleString('en-IN');
+            if (label) label.textContent = isOwnerVaultUnlocked ? 'Owner Vault Unlocked' : 'Unlock Owner Vault';
+            if (panel) panel.classList.toggle('hidden', !isOwnerVaultUnlocked);
+            if (logsEl && isOwnerVaultUnlocked) {
+                logsEl.innerHTML = ownerVaultLogs.map(l => `
+                    <div class="flex items-center justify-between bg-darkbg/90 px-3.5 py-2 rounded-xl border border-slate-800">
+                        <span class="text-slate-200">${l.text}</span>
+                        <span class="text-[10px] text-slate-500">${l.time}</span>
+                    </div>
+                `).join('');
+            }
+        }
+
+        function handleOwnerUpiWithdraw(e) {
+            e.preventDefault();
+            if (!isOwnerVaultUnlocked) return showToast('Unlock Owner Vault first.', 'error');
+            const upi = document.getElementById('owner-upi-input').value.trim();
+            const amt = Number(document.getElementById('owner-upi-amount').value);
+            if (!upi.includes('@')) return showToast('Enter a valid UPI ID.', 'error');
+            if (amt <= 0 || amt > ownerVaultBalance) return showToast(`Amount must be between ₹1 and ₹${ownerVaultBalance}.`, 'error');
+            ownerVaultBalance -= amt;
+            addOwnerVaultLog(`UPI Withdrawal of ₹${amt} to ${upi}`);
+            saveState(); renderOwnerVaultUI();
+            showToast(`₹${amt} withdrawn from Owner Vault to UPI (${upi})!`, 'success');
+        }
+
+        function handleOwnerRedeemWithdraw(e) {
+            e.preventDefault();
+            if (!isOwnerVaultUnlocked) return showToast('Unlock Owner Vault first.', 'error');
+            const amt = Number(document.getElementById('owner-rc-amount').value);
+            if (amt <= 0 || amt > ownerVaultBalance) return showToast(`Amount must be between ₹1 and ₹${ownerVaultBalance}.`, 'error');
+            ownerVaultBalance -= amt;
+            const suffix = Math.floor(100 + Math.random() * 900);
+            const codeString = `OWNER-${suffix}`;
+            redeemCodesDB.unshift({
+                id: nextUid('rc_vault'), code: codeString, sender: 'Owner Vault',
+                recipient: currentUser ? currentUser.username : '@owner',
+                note: 'Generated from Owner Vault balance', grossAmount: amt,
+                platformCut: 0, redeemValue: amt, status: 'ACTIVE', createdAt: 'Just now'
+            });
+            addOwnerVaultLog(`Generated Redeem Code ${codeString} for ₹${amt}`);
+            saveState(); renderOwnerVaultUI(); renderRedeemCodesLedger();
+            showToast(`Owner Redeem Code ${codeString} (₹${amt}) created!`, 'success');
+        }
+
+        function handleCreatorUpiWithdraw(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+            const upi = document.getElementById('creator-withdraw-upi').value.trim();
+            const amt = Number(document.getElementById('creator-withdraw-amt').value);
+            const avail = getCreatorVaultBalance(currentUser.username);
+            if (!upi.includes('@')) return showToast('Enter a valid Creator UPI ID.', 'error');
+            if (amt <= 0 || amt > avail) return showToast(`Available Creator Vault balance is ₹${avail}.`, 'error');
+            creatorVaults[currentUser.username] = avail - amt;
+            saveState(); syncUserUI();
+            showToast(`₹${amt} withdrawn from Creator Vault to ${upi}!`, 'success');
+        }
+
+        function handleCreatorRedeemWithdraw(e) {
+            e.preventDefault();
+            if (!currentUser) return;
+            const amt = Number(document.getElementById('creator-rc-amt').value);
+            const avail = getCreatorVaultBalance(currentUser.username);
+            if (amt <= 0 || amt > avail) return showToast(`Available Creator Vault balance is ₹${avail}.`, 'error');
+            creatorVaults[currentUser.username] = avail - amt;
+            const clean = currentUser.username.replace(/^@/, '').toUpperCase().slice(0, 8) || 'CREATOR';
+            const suffix = Math.floor(100 + Math.random() * 900);
+            const codeString = `CV40-${clean}-${suffix}`;
+            redeemCodesDB.unshift({
+                id: nextUid('rc_cv'), code: codeString, sender: `${currentUser.username} Vault`,
+                recipient: currentUser.username, note: 'Creator Vault withdrawal as Redeem Code',
+                grossAmount: amt, platformCut: 0, redeemValue: amt, status: 'ACTIVE', createdAt: 'Just now'
+            });
+            saveState(); syncUserUI(); renderRedeemCodesLedger();
+            showToast(`Created Redeem Code ${codeString} for ₹${amt} from your Creator Vault!`, 'success');
+        }
+
+        function switchAuthTab(tab) {
+            const loginForm = document.getElementById('form-login');
+            const signupForm = document.getElementById('form-signup');
+            const tabLogin = document.getElementById('tab-login');
+            const tabSignup = document.getElementById('tab-signup');
+            if (tab === 'login') {
+                loginForm.classList.remove('hidden'); signupForm.classList.add('hidden');
+                tabLogin.className = 'py-2 text-sm font-semibold rounded-lg bg-brand-600 text-white transition cursor-pointer';
+                tabSignup.className = 'py-2 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition cursor-pointer';
+            } else {
+                loginForm.classList.add('hidden'); signupForm.classList.remove('hidden');
+                tabSignup.className = 'py-2 text-sm font-semibold rounded-lg bg-emerald-600 text-white transition cursor-pointer';
+                tabLogin.className = 'py-2 text-sm font-semibold rounded-lg text-slate-400 hover:text-white transition cursor-pointer';
+            }
+        }
+
+        function handleLogin(e) {
+            e.preventDefault();
+            const identifier = document.getElementById('login-identifier').value.trim();
+            const cleanUser = identifier.startsWith('@') ? identifier : '@' + identifier.split('@')[0];
+            if (typeof creatorVaults[cleanUser] !== 'number') creatorVaults[cleanUser] = cleanUser === '@arjun_dev' ? 2400 : 0;
+            currentUser = {
+                name: cleanUser === '@arjun_dev' ? 'Arjun Verma' : 'Mohit Singh',
+                username: cleanUser, email: identifier, isCreator: true,
+                studioName: cleanUser === '@arjun_dev' ? 'Arjun Indie Games' : 'Mohit Game Studio',
+                bio: 'I am a game and apps designer developing games, apps, and websites.',
+                payoutMode: 'UPI', upi: 'mohit@upi', wallet: getCreatorVaultBalance(cleanUser)
+            };
+            saveState(); enterMainApp();
+            showToast(`Welcome back ${currentUser.username}!`, 'success');
+        }
+
+        function handleSignup(e) {
+            e.preventDefault();
+            const name = document.getElementById('signup-name').value.trim();
+            let u = document.getElementById('signup-username').value.trim().replace(/^@/, '');
+            const username = '@' + u.toLowerCase().replace(/\s+/g, '_');
+            const email = document.getElementById('signup-email').value.trim();
+            if (typeof creatorVaults[username] !== 'number') creatorVaults[username] = 0;
+            currentUser = {
+                name, username, email, isCreator: false, studioName: '',
+                bio: 'App & Game enthusiast on PlayForge.', payoutMode: 'REDEEM_CODE', upi: '', wallet: getCreatorVaultBalance(username)
+            };
+            saveState(); enterMainApp();
+            showToast(`Account created for ${username}!`, 'success');
+        }
+
+        function quickDemoLogin(mode) {
+            if (mode === 'user') {
+                if (typeof creatorVaults['@rohan_app'] !== 'number') creatorVaults['@rohan_app'] = 0;
+                currentUser = {
+                    name: 'Rohan Sharma', username: '@rohan_app', email: 'rohan@playforge.in', isCreator: false,
+                    studioName: '', bio: 'Creator using Redeem Codes & Creator Vault.',
+                    payoutMode: 'REDEEM_CODE', upi: '', wallet: getCreatorVaultBalance('@rohan_app')
+                };
+                showToast('Logged in as @rohan_app.', 'info');
+            } else {
+                if (typeof creatorVaults['@arjun_dev'] !== 'number') creatorVaults['@arjun_dev'] = 2400;
+                currentUser = {
+                    name: 'Arjun Verma', username: '@arjun_dev', email: 'arjun@playforge.in', isCreator: true,
+                    studioName: 'Arjun Indie Games', bio: 'Building high-FPS mobile racing & action games from Kota, India.',
+                    payoutMode: 'UPI', upi: 'arjun@upi', wallet: getCreatorVaultBalance('@arjun_dev')
+                };
+                showToast('Logged in as Pro Creator (@arjun_dev).', 'success');
+            }
+            saveState(); enterMainApp();
+        }
+
+        function enterMainApp() {
+            document.getElementById('auth-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            syncUserUI(); renderStoreApps(); renderChatContacts(); selectChatContact('@arjun_dev');
+            renderRedeemCodesLedger(); updateRedeemSplitCalculator(); renderOwnerVaultUI(); renderWebsiteAdRequests();
+            navigateTo('store');
+        }
+
+        function logout() {
+            currentUser = null; isOwnerVaultUnlocked = false; saveState();
+            document.getElementById('main-app').classList.add('hidden');
+            document.getElementById('auth-screen').classList.remove('hidden');
+            showToast('Logged out safely.', 'info');
+        }
+
+        function updateUnreadBadge() {
+            const badge = document.getElementById('unread-badge');
+            if (!badge) return;
+            const total = Object.values(chatThreads).reduce((acc, t) => acc + (t.unread || 0), 0);
+            badge.textContent = total; badge.classList.toggle('hidden', total === 0);
+        }
+
+        function syncUserUI() {
+            if (!currentUser) return;
+            const vaultBal = getCreatorVaultBalance(currentUser.username);
+            currentUser.wallet = vaultBal;
+            document.getElementById('header-username').textContent = currentUser.username;
+            document.getElementById('header-avatar').textContent = currentUser.name.charAt(0).toUpperCase();
+            document.getElementById('header-wallet').textContent = vaultBal.toLocaleString('en-IN');
+
+            const studioBtnLabel = document.getElementById('studio-btn-label');
+            if (studioBtnLabel) studioBtnLabel.textContent = currentUser.isCreator ? 'Creator Studio' : 'Become a Creator';
+
+            document.getElementById('profile-fullname').textContent = currentUser.name;
+            document.getElementById('profile-username').textContent = currentUser.username;
+            document.getElementById('profile-avatar').textContent = currentUser.name.charAt(0).toUpperCase();
+            document.getElementById('profile-wallet').textContent = vaultBal.toLocaleString('en-IN');
+            document.getElementById('profile-bio').textContent = currentUser.bio;
+
+            const badge = document.getElementById('profile-role-badge');
+            if (currentUser.isCreator) {
+                badge.textContent = `Verified Creator • ${currentUser.studioName}`;
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-500/30';
+                document.getElementById('studio-title').textContent = `${currentUser.studioName} — Studio`;
+                document.getElementById('studio-username-tag').textContent = currentUser.username;
+                document.getElementById('studio-bio-preview').textContent = currentUser.bio;
+            } else {
+                badge.textContent = 'Standard User (Gamer)';
+                badge.className = 'px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-sky-500/20 text-sky-300';
+            }
+
+            const modeLabel = document.getElementById('profile-payout-mode-label');
+            const modeDetail = document.getElementById('profile-payout-detail');
+            const upiInput = document.getElementById('profile-upi-input');
+            const wUpi = document.getElementById('creator-withdraw-upi');
+            if (modeLabel && modeDetail) {
+                if (currentUser.payoutMode === 'REDEEM_CODE') {
+                    modeLabel.textContent = 'Redeem Code'; modeLabel.className = 'text-amber-300';
+                    modeDetail.textContent = '• Creator Vault Redeem Mode';
+                } else {
+                    modeLabel.textContent = 'UPI'; modeLabel.className = 'text-emerald-400';
+                    modeDetail.textContent = currentUser.upi ? `(${currentUser.upi})` : '(No UPI saved)';
+                }
+            }
+            if (upiInput && currentUser.upi) upiInput.value = currentUser.upi;
+            if (wUpi && currentUser.upi && !wUpi.value) wUpi.value = currentUser.upi;
+
+            updateUnreadBadge(); renderMyDownloads(); renderCreatorStudio();
+        }
+
+        function toggleOnboardingPayoutField() {
+            const isRedeem = document.getElementById('payout-mode-redeem').checked;
+            document.getElementById('onboarding-upi-wrapper').classList.toggle('hidden', isRedeem);
+            document.getElementById('onboarding-redeem-note').classList.toggle('hidden', !isRedeem);
+        }
+
+        function updateProfilePayoutMode(mode) {
+            if (!currentUser) return;
+            const upiVal = document.getElementById('profile-upi-input').value.trim();
+            if (mode === 'UPI') {
+                if (!upiVal) return showToast('Enter a UPI ID first.', 'error');
+                currentUser.payoutMode = 'UPI'; currentUser.upi = upiVal;
+                showToast(`Default payout mode set to UPI (${upiVal}).`, 'success');
+            } else {
+                currentUser.payoutMode = 'REDEEM_CODE';
+                showToast('Default payout mode set to Redeem Code.', 'success');
+            }
+            saveState(); syncUserUI();
+        }
+
+        function navigateTo(viewName) {
+            ['store', 'creator-onboarding', 'studio', 'promote', 'messages', 'profile', 'redeem'].forEach(v => {
+                document.getElementById(`view-${v}`)?.classList.add('hidden');
+            });
+            document.getElementById(`view-${viewName}`)?.classList.remove('hidden');
+
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.className = 'nav-btn px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white transition whitespace-nowrap relative cursor-pointer';
+            });
+            const activeMap = { 'store': 'nav-store', 'studio': 'nav-studio', 'creator-onboarding': 'nav-studio', 'promote': 'nav-promote', 'messages': 'nav-messages', 'redeem': 'nav-redeem' };
+            if (activeMap[viewName]) {
+                const el = document.getElementById(activeMap[viewName]);
+                if (el) el.className = 'nav-btn px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold bg-brand-600 text-white transition whitespace-nowrap relative cursor-pointer';
+            }
+            if (viewName === 'studio') renderCreatorStudio();
+            if (viewName === 'promote') renderWebsiteAdRequests();
+            if (viewName === 'redeem') { renderRedeemCodesLedger(); updateRedeemSplitCalculator(); renderOwnerVaultUI(); }
+        }
+
+        function handleCreatorStudioClick() {
+            if (!currentUser) return;
+            navigateTo(currentUser.isCreator ? 'studio' : 'creator-onboarding');
+        }
+
+        function completeCreatorOnboarding(e) {
+            e.preventDefault();
+            const studioName = document.getElementById('creator-studio-name').value.trim();
+            const bio = document.getElementById('creator-bio').value.trim();
+            const payoutMode = document.getElementById('payout-mode-redeem').checked ? 'REDEEM_CODE' : 'UPI';
+            const upi = document.getElementById('creator-upi').value.trim();
+
+            currentUser.isCreator = true; currentUser.studioName = studioName; currentUser.bio = bio;
+            currentUser.payoutMode = payoutMode; currentUser.upi = payoutMode === 'UPI' ? upi : '';
+            if (typeof creatorVaults[currentUser.username] !== 'number') creatorVaults[currentUser.username] = 0;
+            saveState(); syncUserUI(); navigateTo('studio'); switchStudioTab('upload');
+            showToast(`${studioName} studio & vault activated!`, 'success');
+        }
+
+        function filterCategory(cat, btnEl) {
+            selectedCategory = cat;
+            document.querySelectorAll('.cat-pill').forEach(p => {
+                p.className = 'cat-pill px-4 py-2 rounded-xl text-xs font-semibold bg-darkcard text-slate-400 hover:text-white border border-slate-800 transition whitespace-nowrap cursor-pointer';
+            });
+            if (btnEl) btnEl.className = 'cat-pill px-4 py-2 rounded-xl text-xs font-semibold bg-brand-600 text-white transition whitespace-nowrap cursor-pointer';
+            renderStoreApps();
+        }
+
+        function renderStoreApps() {
+            const grid = document.getElementById('apps-grid');
+            if (!grid) return;
+            const q = (document.getElementById('store-search').value || '').toLowerCase().trim();
+            const filtered = appsDB.filter(a => (selectedCategory === 'All' || a.category === selectedCategory || a.subCategory === selectedCategory) &&
+                (a.title.toLowerCase().includes(q) || a.creatorUsername.toLowerCase().includes(q) || a.desc.toLowerCase().includes(q) || (a.fileName || '').toLowerCase().includes(q)));
+            document.getElementById('apps-count-label').textContent = `Showing ${filtered.length} verified titles`;
+            if (!filtered.length) {
+                grid.innerHTML = `<div class="col-span-full text-center py-12 text-slate-400 text-sm">No games or apps matched "${q}".</div>`;
+                return;
+            }
+            grid.innerHTML = filtered.map(app => {
+                const canPlay = Boolean(app.playable || app.htmlContent || app.fileUrl);
+                return `
+                <div class="poki-card rounded-3xl overflow-hidden flex flex-col justify-between">
+                    <div onclick="${canPlay ? `openPlayGameModalById('${app.id}')` : `openAppDetail('${app.id}')`}" class="cursor-pointer group">
+                        <div class="relative aspect-square w-full bg-gradient-to-br from-indigo-950/70 via-slate-900 to-emerald-950/40 flex items-center justify-center overflow-hidden">
+                            <div class="w-full h-full flex items-center justify-center group-hover:scale-110 transition duration-300">
+                                ${renderAppIconHtml(app, 'text-6xl')}
+                            </div>
+                            <span class="absolute top-2.5 left-2.5 text-[10px] font-bold px-2.5 py-0.5 rounded-full bg-black/65 text-slate-200 backdrop-blur-sm border border-white/10">
+                                ${app.subCategory || app.category}
+                            </span>
+                            ${app.htmlContent ? `<span class="absolute top-2.5 right-2.5 text-[10px] font-extrabold px-2 py-0.5 rounded-full bg-emerald-500 text-slate-950 shadow">LIVE</span>` : ''}
+                        </div>
+                        <div class="p-3.5 sm:p-4 pb-2">
+                            <h4 class="text-sm sm:text-base font-extrabold text-white truncate group-hover:text-indigo-300 transition">${app.title}</h4>
+                            <div class="text-[11px] text-slate-400 truncate mt-0.5">${app.creatorUsername} • ★ ${app.rating}</div>
+                        </div>
+                    </div>
+                    <div class="px-3.5 sm:px-4 pb-3.5 sm:pb-4 pt-2 flex items-center gap-1.5">
+                        ${canPlay ? `
+                            <button type="button" onclick="openPlayGameModalById('${app.id}')" class="flex-1 py-2 px-2.5 rounded-xl bg-gradient-to-r from-emerald-500 to-teal-500 hover:opacity-95 text-slate-950 font-extrabold text-xs shadow transition cursor-pointer">
+                                <i class="fa-solid fa-play mr-1"></i>Play
+                            </button>
+                        ` : `
+                            <button type="button" onclick="openAppDetail('${app.id}')" class="flex-1 py-2 px-2.5 rounded-xl bg-brand-600 hover:bg-brand-500 text-white font-bold text-xs transition cursor-pointer">
+                                <i class="fa-solid fa-download mr-1"></i>Get
+                            </button>
+                        `}
+                        <button type="button" onclick="openAppDetail('${app.id}')" title="Details & Download" class="py-2 px-2.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 text-slate-200 text-xs font-bold transition cursor-pointer">
+                            <i class="fa-solid fa-circle-info"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+            }).join('');
+        }
+
+        function openAppDetail(appId) {
+            const app = appsDB.find(a => a.id === appId);
+            if (!app) return;
+            app.views += 1; saveState();
+            const iconBox = document.getElementById('modal-app-icon-box');
+            if (iconBox) iconBox.innerHTML = renderAppIconHtml(app, 'text-3xl');
+            document.getElementById('modal-app-title').textContent = app.title;
+            document.getElementById('modal-app-creator').textContent = app.creatorUsername;
+            document.getElementById('modal-app-category').textContent = `${app.category} • ${app.subCategory}`;
+            document.getElementById('modal-app-downloads').textContent = app.downloads.toLocaleString();
+            document.getElementById('modal-app-version').textContent = `v${app.version}`;
+            document.getElementById('modal-app-size').textContent = app.size;
+            document.getElementById('modal-app-filename').textContent = app.fileName || `${app.title.toLowerCase().replace(/\s+/g, '_')}.apk`;
+            document.getElementById('modal-app-url-badge').textContent = app.htmlContent ? 'Fullscreen HTML5 Ready' : (app.fileUrl ? `URL: ${app.fileUrl}` : (app.fileDataUrl ? 'Uploaded File Ready' : 'Package Build Ready'));
+            document.getElementById('modal-app-desc').textContent = app.desc;
+            document.getElementById('modal-creator-studio').textContent = `${app.creatorStudio} (${app.creatorUsername})`;
+            document.getElementById('modal-creator-bio').textContent = app.creatorBio;
+
+            document.getElementById('modal-download-btn').onclick = () => {
+                app.downloads += 1;
+                document.getElementById('modal-app-downloads').textContent = app.downloads.toLocaleString();
+                if (!myDownloads.includes(app.id)) myDownloads.push(app.id);
+                const msg = triggerRealFileDownload(app);
+                saveState(); renderStoreApps(); renderMyDownloads(); renderCreatorStudio();
+                showToast(msg, 'success');
+            };
+            document.getElementById('modal-play-btn').onclick = () => {
+                closeAppModal();
+                openPlayGameModal(app);
+            };
+            document.getElementById('modal-message-creator-btn').onclick = () => {
+                closeAppModal(); openDirectChatWith(app.creatorUsername, app.creatorStudio);
+            };
+            document.getElementById('app-detail-modal').classList.remove('hidden');
+        }
+
+        function closeAppModal() { document.getElementById('app-detail-modal').classList.add('hidden'); }
+
+        function renderMyDownloads() {
+            const container = document.getElementById('my-downloads-list');
+            if (!container) return;
+            const items = appsDB.filter(a => myDownloads.includes(a.id));
+            container.innerHTML = items.length ? items.map(app => `
+                <div class="bg-darkbg p-3.5 rounded-2xl border border-slate-800 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-3 min-w-0">
+                        <div class="w-11 h-11 rounded-xl bg-darkcard border border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+                            ${renderAppIconHtml(app, 'text-2xl')}
+                        </div>
+                        <div class="min-w-0">
+                            <div class="text-sm font-bold text-white truncate">${app.title}</div>
+                            <div class="text-[11px] text-slate-400 truncate">v${app.version} • ${app.fileName || app.size}</div>
+                        </div>
+                    </div>
+                    <button type="button" onclick="triggerRealFileDownload(appsDB.find(x => x.id === '${app.id}'))" class="text-[11px] font-semibold text-emerald-400 bg-emerald-500/10 hover:bg-emerald-500/20 px-2.5 py-1 rounded-full shrink-0 cursor-pointer">
+                        Download Again
+                    </button>
+                </div>
+            `).join('') : `<div class="text-xs text-slate-400">No apps downloaded yet.</div>`;
+        }
+
+        function switchStudioTab(tab) {
+            ['manage', 'upload', 'analytics', 'adsdk'].forEach(t => {
+                document.getElementById(`studio-panel-${t}`)?.classList.add('hidden');
+                const btn = document.getElementById(`stab-${t}`);
+                if (btn) btn.className = 'studio-tab px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold text-slate-400 hover:text-white whitespace-nowrap cursor-pointer';
+            });
+            document.getElementById(`studio-panel-${tab}`)?.classList.remove('hidden');
+            const activeBtn = document.getElementById(`stab-${tab}`);
+            if (activeBtn) activeBtn.className = 'studio-tab px-4 py-2.5 rounded-t-xl text-xs sm:text-sm font-semibold bg-darkcard text-white border-t border-x border-slate-800 whitespace-nowrap cursor-pointer';
+            if (tab === 'analytics' || tab === 'manage') renderCreatorStudio();
+        }
+
+        function handleUploadApp(e) {
+            e.preventDefault();
+            const title = document.getElementById('up-title').value.trim();
+            const category = document.getElementById('up-category').value;
+            const version = document.getElementById('up-version').value.trim();
+            const size = document.getElementById('up-size').value.trim();
+            const icon = document.getElementById('up-icon').value;
+            const desc = document.getElementById('up-desc').value.trim();
+            const fileUrl = document.getElementById('up-url').value.trim();
+            const playable = document.getElementById('up-playable').checked || Boolean(fileUrl) || Boolean(pendingUploadedHtmlText);
+            const adSdkEnabled = document.getElementById('up-adsdk').checked;
+            const safeSlug = title.toLowerCase().replace(/[^a-z0-9]+/g, '_') || 'game_build';
+            const finalFileName = pendingUploadedFileName || `${safeSlug}_v${version}.apk`;
+
+            appsDB.unshift({
+                id: nextUid('app'), title,
+                category: (category === 'Action' || category === 'Arcade') ? 'Games' : (category === 'Tools' ? 'Apps' : category),
+                subCategory: category, icon,
+                customIconUrl: pendingCustomIconDataUrl,
+                version, size,
+                fileName: finalFileName,
+                fileUrl,
+                fileDataUrl: pendingUploadedFileDataUrl,
+                htmlContent: pendingUploadedHtmlText,
+                fileMime: pendingUploadedFileMime || 'application/octet-stream',
+                playable,
+                rating: '5.0', views: 1, downloads: 0,
+                creatorUsername: currentUser.username, creatorStudio: currentUser.studioName, creatorBio: currentUser.bio,
+                desc, adSdkEnabled, grossRevenue: 0
+            });
+
+            pendingUploadedFileDataUrl = ''; pendingUploadedFileName = ''; pendingUploadedFileMime = ''; pendingUploadedHtmlText = '';
+            clearCustomIcon();
+            saveState(); e.target.reset();
+            const stEl = document.getElementById('up-file-status');
+            if (stEl) stEl.textContent = 'No file selected yet. HTML games play in full screen when clicked.';
+            renderStoreApps(); renderCreatorStudio(); switchStudioTab('manage');
+            showToast(`"${title}" published live!`, 'success');
+        }
+
+        function renderCreatorStudio() {
+            if (!currentUser) return;
+            const myApps = appsDB.filter(a => a.creatorUsername === currentUser.username);
+            const countEl = document.getElementById('my-apps-count');
+            if (countEl) countEl.textContent = myApps.length;
+
+            const list = document.getElementById('creator-apps-list');
+            if (list) {
+                list.innerHTML = myApps.length ? myApps.map(app => `
+                    <div class="glass-panel rounded-2xl p-5 border border-slate-800 flex flex-col justify-between gap-4">
+                        <div class="flex items-start justify-between gap-3">
+                            <div class="flex items-center gap-3">
+                                <div class="w-14 h-14 rounded-2xl bg-darkbg border border-slate-700 flex items-center justify-center overflow-hidden shrink-0">
+                                    ${renderAppIconHtml(app, 'text-3xl')}
+                                </div>
+                                <div>
+                                    <h4 class="font-bold text-white text-base">${app.title}</h4>
+                                    <div class="text-xs text-slate-400">v${app.version} • ${app.size} • <span class="text-emerald-400">${app.downloads} Downloads</span></div>
+                                    <div class="text-[11px] font-mono text-slate-500 mt-0.5">${app.fileName || (app.fileUrl || 'Package Ready')}</div>
+                                </div>
+                            </div>
+                            <span class="text-[10px] px-2 py-0.5 rounded-full font-bold ${app.htmlContent ? 'bg-emerald-500/15 text-emerald-400' : (app.customIconUrl ? 'bg-amber-500/15 text-amber-300' : 'bg-slate-800 text-slate-400')}">${app.htmlContent ? 'Live HTML' : (app.customIconUrl ? 'Icon Ready' : 'Build Ready')}</span>
+                        </div>
+                        <div class="grid grid-cols-3 gap-2 pt-3 border-t border-slate-800/80">
+                            <button type="button" onclick="openPlayGameModalById('${app.id}')" class="py-2 px-2 rounded-xl bg-emerald-600/20 hover:bg-emerald-600 text-xs font-semibold text-emerald-300 hover:text-white transition cursor-pointer"><i class="fa-solid fa-expand mr-1"></i> Play</button>
+                            <button type="button" onclick="openUpdateModal('${app.id}')" class="py-2 px-2 rounded-xl bg-slate-800 hover:bg-brand-600 text-xs font-semibold text-white transition cursor-pointer"><i class="fa-solid fa-pen-to-square mr-1 text-amber-400"></i> Update</button>
+                            <button type="button" onclick="deleteCreatorApp('${app.id}')" class="py-2 px-2 rounded-xl bg-slate-800 hover:bg-rose-600 text-xs font-semibold text-rose-300 hover:text-white transition cursor-pointer"><i class="fa-solid fa-trash mr-1"></i> Delete</button>
+                        </div>
+                    </div>
+                `).join('') : `<div class="col-span-full glass-panel rounded-3xl p-8 text-center border border-slate-800"><p class="text-sm text-slate-300 font-semibold">No apps uploaded yet.</p><button type="button" onclick="switchStudioTab('upload')" class="mt-3 px-4 py-2 rounded-xl bg-brand-600 text-white text-xs font-bold cursor-pointer">Upload App</button></div>`;
+            }
+
+            const totalViews = myApps.reduce((s, a) => s + a.views, 0);
+            const totalDownloads = myApps.reduce((s, a) => s + a.downloads, 0);
+            const totalGross = myApps.reduce((s, a) => s + a.grossRevenue, 0);
+            const split = calcSplit(totalGross);
+            document.getElementById('stat-views').textContent = totalViews.toLocaleString();
+            document.getElementById('stat-downloads').textContent = totalDownloads.toLocaleString();
+            document.getElementById('stat-gross').textContent = totalGross.toLocaleString();
+            document.getElementById('stat-platform-cut').textContent = split.platformCut.toLocaleString();
+            document.getElementById('stat-creator-net').textContent = split.creatorShare.toLocaleString();
+
+            const tbody = document.getElementById('analytics-table-body');
+            if (tbody) {
+                tbody.innerHTML = myApps.length ? myApps.map(app => `
+                    <tr>
+                        <td class="py-3 px-2 font-semibold text-white">${app.title}</td>
+                        <td class="py-3 px-2 text-slate-300">${app.views.toLocaleString()}</td>
+                        <td class="py-3 px-2 text-brand-400 font-bold">${app.downloads.toLocaleString()}</td>
+                        <td class="py-3 px-2 text-xs text-slate-400">${app.htmlContent ? 'HTML File' : (app.fileDataUrl ? 'Uploaded File' : (app.fileUrl ? 'URL' : 'Package'))}</td>
+                        <td class="py-3 px-2 text-slate-300">₹${app.grossRevenue.toLocaleString()}</td>
+                        <td class="py-3 px-2 font-extrabold text-emerald-400">₹${calcSplit(app.grossRevenue).creatorShare.toLocaleString()}</td>
+                    </tr>
+                `).join('') : `<tr><td colspan="6" class="py-6 text-center text-slate-400">No apps published yet.</td></tr>`;
+            }
+        }
+
+        function openUpdateModal(appId) {
+            const app = appsDB.find(a => a.id === appId);
+            if (!app) return;
+            document.getElementById('edit-app-id').value = app.id;
+            document.getElementById('edit-app-title').value = app.title;
+            document.getElementById('edit-app-version').value = app.version;
+            document.getElementById('edit-app-size').value = app.size;
+            document.getElementById('edit-app-desc').value = app.desc;
+            document.getElementById('update-app-modal').classList.remove('hidden');
+        }
+
+        function closeUpdateModal() { document.getElementById('update-app-modal').classList.add('hidden'); }
+
+        function saveAppUpdate(e) {
+            e.preventDefault();
+            const app = appsDB.find(a => a.id === document.getElementById('edit-app-id').value);
+            if (app) {
+                app.title = document.getElementById('edit-app-title').value.trim();
+                app.version = document.getElementById('edit-app-version').value.trim();
+                app.size = document.getElementById('edit-app-size').value.trim();
+                app.desc = document.getElementById('edit-app-desc').value.trim();
+            }
+            saveState(); closeUpdateModal(); renderStoreApps(); renderCreatorStudio();
+            showToast('App updated!', 'success');
+        }
+
+        function deleteCreatorApp(appId) {
+            appsDB = appsDB.filter(a => a.id !== appId);
+            saveState(); renderStoreApps(); renderCreatorStudio();
+            showToast('App deleted.', 'info');
+        }
+
+        function simulateAdRevenue() {
+            const myApps = appsDB.filter(a => a.creatorUsername === currentUser.username);
+            if (!myApps.length) return showToast('Upload a game first to test In-Game Ad SDK!', 'error');
+            const split = calcSplit(100);
+            myApps[0].grossRevenue += split.gross; myApps[0].views += 25;
+            ownerVaultBalance += split.platformCut;
+            addCreatorVaultBalance(currentUser.username, split.creatorShare);
+            addOwnerVaultLog(`In-Game Ad 60% cut from ${myApps[0].title} (+₹${split.platformCut})`);
+            saveState(); syncUserUI(); renderOwnerVaultUI();
+            showToast(`₹100 In-Game Ad simulated: +₹${split.platformCut} Owner Vault & +₹${split.creatorShare} Creator Vault!`, 'success');
+        }
+
+        function openDirectChatWith(username, studioName) {
+            if (!chatThreads[username]) {
+                chatThreads[username] = { name: studioName || username, role: 'PlayForge Member • ID-Only Chat', unread: 0, messages: [{ sender: username, text: `Hello! Discuss deals here without sharing phone numbers.`, time: 'Just now' }] };
+            }
+            navigateTo('messages'); renderChatContacts(); selectChatContact(username);
+        }
+
+        function renderChatContacts() {
+            const container = document.getElementById('chat-contacts-list');
+            if (!container) return;
+            const filter = (document.getElementById('chat-search').value || '').toLowerCase().trim();
+            const keys = Object.keys(chatThreads).filter(k => k.toLowerCase().includes(filter));
+            container.innerHTML = keys.map(uname => {
+                const t = chatThreads[uname];
+                const last = t.messages[t.messages.length - 1];
+                const active = uname === activeChatPartner;
+                return `
+                    <div onclick="selectChatContact('${uname}')" class="p-3.5 cursor-pointer transition flex items-center gap-3 ${active ? 'bg-brand-600/15 border-l-4 border-brand-500' : 'hover:bg-slate-800/40'}">
+                        <div class="w-9 h-9 rounded-full bg-slate-800 border border-slate-700 flex items-center justify-center font-bold text-xs text-brand-400 shrink-0">${uname.charAt(1).toUpperCase()}</div>
+                        <div class="min-w-0 flex-1">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-bold text-white truncate">${uname}</span>
+                                <span class="text-[10px] text-slate-500">${last ? last.time : ''}</span>
+                            </div>
+                            <div class="text-[11px] text-slate-400 truncate mt-0.5">${last ? last.text : 'Start chat'}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function selectChatContact(uname) {
+            activeChatPartner = uname;
+            const t = chatThreads[uname];
+            if (!t) return;
+            t.unread = 0; saveState(); updateUnreadBadge();
+            document.getElementById('active-chat-avatar').textContent = uname.charAt(1).toUpperCase();
+            document.getElementById('active-chat-name').textContent = `${uname} (${t.name})`;
+            document.getElementById('active-chat-role').textContent = t.role;
+            renderChatContacts(); renderChatMessages();
+        }
+
+        function renderChatMessages() {
+            const box = document.getElementById('chat-messages-box');
+            const t = chatThreads[activeChatPartner];
+            if (!box || !t) return;
+            box.innerHTML = t.messages.map(m => {
+                const isMe = currentUser && m.sender === currentUser.username;
+                const sp = calcSplit(m.amount || 0);
+                if (m.isDeal) {
+                    return `
+                        <div class="bg-emerald-950/40 border border-emerald-500/40 rounded-2xl p-4 max-w-md mx-auto text-xs space-y-2">
+                            <div class="flex items-center justify-between font-bold text-emerald-300">
+                                <span><i class="fa-solid fa-handshake mr-1"></i> In-Game Deal Confirmed</span>
+                                <span>₹${sp.gross}</span>
+                            </div>
+                            <p class="text-slate-200">${m.text}</p>
+                            <div class="pt-2 border-t border-emerald-500/20 flex justify-between text-[11px]">
+                                <span class="text-amber-300">Owner Vault (60%): ₹${sp.platformCut}</span>
+                                <span class="text-emerald-400 font-bold">Creator (40%): ₹${sp.creatorShare}</span>
+                            </div>
+                        </div>
+                    `;
+                }
+                return `
+                    <div class="flex flex-col ${isMe ? 'items-end' : 'items-start'}">
+                        <div class="max-w-[85%] px-4 py-2.5 rounded-2xl text-xs leading-relaxed ${isMe ? 'bg-brand-600 text-white rounded-br-none' : 'bg-slate-800 text-slate-100 rounded-bl-none'}">${m.text}</div>
+                        <span class="text-[10px] text-slate-500 mt-1">${m.sender} • ${m.time}</span>
+                    </div>
+                `;
+            }).join('');
+            box.scrollTop = box.scrollHeight;
+        }
+
+        function sendChatMessage(e) {
+            e.preventDefault();
+            const input = document.getElementById('chat-input');
+            const text = input.value.trim();
+            if (!text) return;
+            if (/(\+91[\-\s]?)?[6-9]\d{9}/.test(text) || text.toLowerCase().includes('whatsapp')) {
+                return showToast('Privacy Guard: Phone numbers & WhatsApp links are blocked!', 'error');
+            }
+            chatThreads[activeChatPartner].messages.push({ sender: currentUser.username, text, time: 'Just now' });
+            input.value = ''; saveState(); renderChatMessages(); renderChatContacts();
+        }
+
+        function openDealModal() { updateDealSplitPreview(); document.getElementById('deal-modal').classList.remove('hidden'); }
+        function closeDealModal() { document.getElementById('deal-modal').classList.add('hidden'); }
+
+        function updateDealSplitPreview() {
+            const sp = calcSplit(document.getElementById('deal-amount').value);
+            document.getElementById('deal-preview-platform').textContent = sp.platformCut.toLocaleString();
+            document.getElementById('deal-preview-creator').textContent = sp.creatorShare.toLocaleString();
+        }
+
+        function submitSponsorshipDeal(e) {
+            e.preventDefault();
+            const terms = document.getElementById('deal-terms').value.trim();
+            const sp = calcSplit(document.getElementById('deal-amount').value);
+            const mode = document.getElementById('deal-payout-mode').value;
+
+            ownerVaultBalance += sp.platformCut;
+            addOwnerVaultLog(`In-Game Deal "${terms}" 60% cut (+₹${sp.platformCut})`);
+
+            let extra = '';
+            if (mode === 'REDEEM_CODE') {
+                const codeObj = createRedeemCodeEntry({ sender: currentUser.username, recipient: activeChatPartner, note: `${terms} (${activeChatPartner})`, grossAmount: sp.gross, addPlatformCut: false });
+                extra = ` • Redeem Code: ${codeObj.code}`;
+            } else {
+                addCreatorVaultBalance(activeChatPartner, sp.creatorShare);
+                syncUserUI();
+                extra = ` • +₹${sp.creatorShare} credited to ${activeChatPartner}'s Creator Vault`;
+            }
+
+            chatThreads[activeChatPartner].messages.push({ sender: currentUser.username, isDeal: true, amount: sp.gross, text: `In-Game Campaign: "${terms}"${extra}`, time: 'Just now' });
+            saveState(); renderOwnerVaultUI(); closeDealModal(); renderChatMessages(); renderChatContacts(); renderRedeemCodesLedger();
+            showToast(`In-Game Deal processed! +₹${sp.platformCut} Owner Vault${extra}.`, 'success');
+        }
+
+        function updateRedeemSplitCalculator() {
+            const grossEl = document.getElementById('rc-gross');
+            if (!grossEl) return;
+            const sp = calcSplit(grossEl.value);
+            document.getElementById('rc-calc-gross').textContent = sp.gross.toLocaleString();
+            document.getElementById('rc-calc-platform').textContent = sp.platformCut.toLocaleString();
+            document.getElementById('rc-calc-redeem').textContent = sp.creatorShare.toLocaleString();
+        }
+
+        function createRedeemCodeEntry({ sender, recipient, note, grossAmount, addPlatformCut = true }) {
+            const sp = calcSplit(Math.max(10, Number(grossAmount) || 100));
+            if (addPlatformCut) {
+                ownerVaultBalance += sp.platformCut;
+                addOwnerVaultLog(`In-Game redeem split 60% cut on ₹${sp.gross} (+₹${sp.platformCut})`);
+            }
+            const clean = recipient.replace(/^@/, '').toUpperCase().slice(0, 8) || 'CREATOR';
+            const suffix = Math.floor(100 + Math.random() * 900);
+            const entry = {
+                id: nextUid('rc'), code: `PF40-${clean}-${suffix}`,
+                sender: sender.startsWith('@') ? sender : '@' + sender,
+                recipient: recipient.startsWith('@') ? recipient : '@' + recipient,
+                note, grossAmount: sp.gross, platformCut: sp.platformCut,
+                redeemValue: sp.creatorShare, status: 'ACTIVE', createdAt: 'Just now'
+            };
+            redeemCodesDB.unshift(entry);
+            saveState(); renderOwnerVaultUI();
+            return entry;
+        }
+
+        function handleCreateRedeemCode(e) {
+            e.preventDefault();
+            const entry = createRedeemCodeEntry({
+                sender: document.getElementById('rc-sender').value.trim(),
+                recipient: document.getElementById('rc-recipient').value.trim(),
+                note: document.getElementById('rc-note').value.trim(),
+                grossAmount: Number(document.getElementById('rc-gross').value)
+            });
+            renderRedeemCodesLedger();
+            showToast(`+₹${entry.platformCut} Owner Vault! Code ${entry.code} (₹${entry.redeemValue}) created.`, 'success');
+        }
+
+        function runMohitRohanDemo() {
+            const entry = createRedeemCodeEntry({
+                sender: '@mohit_games', recipient: '@rohan_app',
+                note: "In-game ad inside Rohan's game (₹100)", grossAmount: 100
+            });
+            document.getElementById('rc-claim-input').value = entry.code;
+            renderRedeemCodesLedger();
+            showToast(`Demo Executed: ₹100 In-Game Ad → +₹60 Owner Vault → Code ${entry.code} (₹40)!`, 'success');
+        }
+
+        function claimRedeemCode(directCode) {
+            const inputEl = document.getElementById('rc-claim-input');
+            const targetCode = (directCode || inputEl.value || '').trim().toUpperCase();
+            if (!targetCode) return showToast('Enter a Redeem Code to claim.', 'error');
+            const found = redeemCodesDB.find(r => r.code.toUpperCase() === targetCode);
+            if (!found) return showToast(`Code "${targetCode}" not found.`, 'error');
+            if (found.status !== 'ACTIVE') return showToast(`Code "${targetCode}" already claimed.`, 'error');
+            found.status = 'REDEEMED';
+            if (currentUser) { addCreatorVaultBalance(currentUser.username, found.redeemValue); syncUserUI(); }
+            if (!directCode) inputEl.value = '';
+            saveState(); renderRedeemCodesLedger();
+            showToast(`Claimed ${found.code}! +₹${found.redeemValue} added to Creator Vault.`, 'success');
+        }
+
+        function renderRedeemCodesLedger() {
+            const listEl = document.getElementById('redeem-codes-list');
+            const countEl = document.getElementById('redeem-codes-count');
+            if (!listEl) return;
+            countEl.textContent = `${redeemCodesDB.length} codes`;
+            listEl.innerHTML = redeemCodesDB.map(item => {
+                const isActive = item.status === 'ACTIVE';
+                return `
+                    <div class="bg-darkbg/90 rounded-2xl p-4 border ${isActive ? 'border-amber-500/30' : 'border-slate-800 opacity-75'} space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="font-mono font-extrabold text-sm text-amber-300 bg-amber-500/10 px-3 py-1 rounded-lg border border-amber-500/20">${item.code}</span>
+                                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${isActive ? 'bg-emerald-500/20 text-emerald-300' : 'bg-slate-800 text-slate-400'}">${item.status}</span>
+                            </div>
+                            <span class="text-[11px] text-slate-500">${item.createdAt}</span>
+                        </div>
+                        <div class="text-xs text-slate-300"><strong class="text-brand-400">${item.sender}</strong> → <strong class="text-emerald-400">${item.recipient}</strong>: ${item.note}</div>
+                        <div class="grid grid-cols-3 gap-2 pt-2 border-t border-slate-800/80 text-[11px]">
+                            <div><span class="text-slate-400">Deal:</span> <strong class="text-white">₹${item.grossAmount}</strong></div>
+                            <div><span class="text-amber-400">Owner Vault:</span> <strong>₹${item.platformCut}</strong></div>
+                            <div><span class="text-emerald-400">Code Value:</span> <strong>₹${item.redeemValue}</strong></div>
+                        </div>
+                        <div class="flex items-center gap-2 pt-1">
+                            <button type="button" onclick="copyTextValue('${item.code}', 'Copied Code: ${item.code}')" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-white transition cursor-pointer">
+                                <i class="fa-regular fa-copy mr-1"></i> Copy Code
+                            </button>
+                            ${isActive ? `<button type="button" onclick="claimRedeemCode('${item.code}')" class="px-3 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-xs font-bold text-white transition cursor-pointer"><i class="fa-solid fa-check mr-1"></i> Claim ₹${item.redeemValue}</button>` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        try {
+            loadState();
+            if (currentUser) enterMainApp();
+        } catch (err) {
+            console.error(err);
+        }
+    </script>
+</body>
+</html>
+
+
+
+
+
